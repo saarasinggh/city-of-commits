@@ -347,7 +347,7 @@ function buildCologneCity() {
   });
 
   // Soft shoreline river mist
-  const rmMat = new THREE.SpriteMaterial({ map: tex.riverMist, transparent: true, opacity: 0.42, depthWrite: false });
+  const rmMat = new THREE.SpriteMaterial({ map: tex.riverMist, transparent: true, opacity: 0.12, depthWrite: false });
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2, sp = new THREE.Sprite(rmMat);
     sp.position.set(Math.cos(a) * (rx + 4.5), 1.05 + (i % 3) * 0.45, Math.sin(a) * (rz + 4.5));
