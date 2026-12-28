@@ -494,6 +494,9 @@ function buildCalendarCity() {
     }
   });
   buildInstancedForest(cityGroup, trs, mats, rng);
+  for (let i = 0; i < 6; i++) {
+    buildWhiteBird(cityGroup, animatedWhiteBirds, 8 + (i % 3) * 6, 25 + (i % 3) * 4.2, -14 + Math.floor(i / 3) * 7, 30 + (i % 3) * 6, 18 + (i % 2) * 5, i * 1.05, 0.16 + (i % 3) * 0.03, 0.66 + (i % 2) * 0.14);
+  }
   updateStatsUI({ commits: total, towers, towersLabel: 'Spire Days', parks, lakes, legendTower: `${yr} calendar` });
 }
 
