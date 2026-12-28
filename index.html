@@ -11,8 +11,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "./three.module.min.js",
-        "three/addons/controls/OrbitControls.js": "./OrbitControls.js"
+        "three": "./vendor/three.module.min.js",
+        "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
       }
     }
   </script>
@@ -72,11 +72,11 @@
     </p>
   </header>
 
-  <!-- Compact Top-Right Drawer Toggle + Quick Score Button (keeps 90% of viewport open!) -->
+  <!-- Compact Top-Right Drawer Toggle + Quick Music Button (keeps 90% of viewport open!) -->
   <div class="top-right-bar">
-    <button class="pill-btn" id="btn-music-quick" title="Play or pause Gothic score">
+    <button class="pill-btn" id="btn-music-quick" title="Play or pause ambient music">
       <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span id="music-quick-label">Score</span>
+      <span id="music-quick-label">Music</span>
     </button>
     <button class="pill-btn" id="btn-drawer" aria-expanded="false" aria-controls="controls-drawer" title="Open city controls">
       <span class="drawer-icon" aria-hidden="true">≡</span>
@@ -109,11 +109,11 @@
       </div>
     </div>
 
-    <!-- Gothic Music Control -->
+    <!-- Gothic Music & Ambient Birds Control -->
     <div class="control-group music-box">
       <div class="music-header">
-        <span class="control-label">Gothic Score</span>
-        <button class="music-toggle-btn" id="btn-music" title="Play or pause procedural Gothic soundtrack">
+        <span class="control-label">Music</span>
+        <button class="music-toggle-btn" id="btn-music" title="Play or pause procedural Gothic music">
           <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
           <span id="music-btn-label">Play Music</span>
         </button>
@@ -122,11 +122,12 @@
         <button data-mood="organ" class="active" title="Cathedral pipe organ &amp; bell chimes in D minor">Organ</button>
         <button data-mood="cello" title="Midnight cello drone, music box &amp; light rain in C minor">Cello</button>
         <button data-mood="bells" title="Night rain &amp; echoing clocktower bells in E minor">Bells</button>
-        <button data-mood="guitar" title="Atmospheric Gothic electric/acoustic guitar &amp; slow rock drums">Guitar</button>
+        <button data-mood="guitar" title="Atmospheric Gothic guitar &amp; slow rock drums">Guitar</button>
       </div>
       <div class="volume-row">
         <span class="vol-label">Vol</span>
         <input type="range" id="music-volume" min="0" max="100" value="55" aria-label="Music volume" />
+        <button class="chip-btn active" id="btn-birds" style="flex:0 0 auto;padding:3px 9px;font-size:10.5px;" title="Toggle evening bird calls">Birds</button>
       </div>
     </div>
 
