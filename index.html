@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gothic NYC Commit City — saarasinggh</title>
+  <title>Cologne Gothic Commit City — saarasinggh</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -11,8 +11,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "./three.module.min.js",
-        "three/addons/controls/OrbitControls.js": "./OrbitControls.js"
+        "three": "./vendor/three.module.min.js",
+        "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
       }
     }
   </script>
@@ -28,7 +28,7 @@
         <span></span><span></span><span></span>
       </div>
       <div>
-        <h1 class="brand-title">Gotham Commit City</h1>
+        <h1 class="brand-title">Cologne Commit City</h1>
         <p class="brand-subtitle" id="profile-subtitle">
           <a id="profile-link" href="https://github.com/saarasinggh" target="_blank" rel="noopener">@saarasinggh</a>
           <span class="dot">·</span>
@@ -77,8 +77,8 @@
     <div class="control-group">
       <span class="control-label">District View</span>
       <div class="segmented" id="mode-toggle">
-        <button data-mode="manhattan" class="active" title="Curated Gothic Manhattan skyline mapped to your active commit days, parks, and lakes">Manhattan</button>
-        <button data-mode="individual" title="Literally 1 Gothic tower per individual commit">1-to-1 Towers</button>
+        <button data-mode="manhattan" class="active" title="Cologne Altstadt &amp; Rhine skyline mapped to your active commit days, parks, and lakes">Cologne</button>
+        <button data-mode="individual" title="Literally 1 Gothic tower per individual commit">1-to-1 Spires</button>
         <button data-mode="calendar" title="Full 53×7 contribution calendar grid turned into spires, parks, and lakes">Calendar</button>
       </div>
     </div>
@@ -118,7 +118,7 @@
     </div>
 
     <div class="action-row">
-      <button class="chip-btn active" id="btn-labels" title="Toggle floating landmark labels">Labels</button>
+      <button class="chip-btn" id="btn-labels" title="Toggle floating landmark labels">Labels</button>
       <button class="chip-btn active" id="btn-orbit" title="Toggle gentle camera orbit">Orbit</button>
       <button class="chip-btn" id="btn-shot" title="Download PNG snapshot">Snapshot</button>
     </div>
@@ -152,10 +152,10 @@
   <!-- Bottom-right Camera Presets -->
   <nav class="hud-panel hud-bottom-right camera-bar" aria-label="Camera views">
     <button data-cam="aerial" class="active">Aerial</button>
-    <button data-cam="skyline">Spires</button>
-    <button data-cam="park">Park</button>
+    <button data-cam="skyline">Kölner Dom</button>
+    <button data-cam="park">Rheinpark</button>
     <button data-cam="lake">Lakeside</button>
-    <button data-cam="bridge">Bridge</button>
+    <button data-cam="bridge">Hohenzollern</button>
   </nav>
 
   <!-- Floating Inspector Card -->
