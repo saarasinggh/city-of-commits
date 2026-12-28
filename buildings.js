@@ -97,8 +97,8 @@ function buildCologneCathedral(height, width, depth, mat, ctx) {
   addAOContactDecal(g, 0, 0, -depth * 0.32, width * 2.3, depth * 2.9, mats.aoDecal);
 
   // Restrained architectural uplights bathing the cathedral
-  const fl = new THREE.PointLight(0xdcc5a0, 18, 34, 1.6); fl.position.set(0, 8.5, depth * 1.45); g.add(fl);
-  const fb = new THREE.PointLight(0x88aae6, 16, 30, 1.6); fb.position.set(0, 10, -depth * 1.6); g.add(fb);
+  // const fl = new THREE.PointLight(0xdcc5a0, 18, 34, 1.6); fl.position.set(0, 8.5, depth * 1.45); g.add(fl);
+  // const fb = new THREE.PointLight(0x88aae6, 16, 30, 1.6); fb.position.set(0, 10, -depth * 1.6); g.add(fb);
 
   const plinth = cast(new THREE.Mesh(new THREE.BoxGeometry(width * 1.72, 0.7, depth * 2.25), mats.warmSandstone));
   plinth.position.set(0, 0.35, -depth * 0.32); g.add(plinth);
