@@ -182,19 +182,21 @@ scene.add(rhineWater.mesh);
 let cityGroup = new THREE.Group();
 scene.add(cityGroup);
 
-const nightGlowMaterials = [];
+let nightGlowMaterials = [];
 const sharedMatSet = new Set(Object.values(mats));
 let interactiveTargets = [], animatedBoats = [], animatedTrains = [], animatedWhiteBirds = [], lakeMistMeshes = [], lakeWaterMeshes = [], beaconMeshes = [], lampLightMaterials = [], landmarkPins = [];
 
 function disposeObjectTree(root) {
+  const disposedGeo = new Set(); // avoids deleting the same shape twice
   root.traverse((obj) => {
-    if (obj.geometry) obj.geometry.dispose();
+    if (obj.geometry && !disposedGeo.has(obj.geometry)) {
+      disposedGeo.add(obj.geometry);
+      obj.geometry.dispose();
+    }
     if (obj.material) {
       const list = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of list) {
-        if (!sharedMatSet.has(m) && !nightGlowMaterials.includes(m)) {
-          m.dispose();
-        }
+        if (!sharedMatSet.has(m)) m.dispose();
       }
     }
   });
@@ -202,6 +204,7 @@ function disposeObjectTree(root) {
 
 function clearCity() {
   disposeObjectTree(cityGroup);
+  nightGlowMaterials = [];
   scene.remove(cityGroup);
   cityGroup = new THREE.Group();
   scene.add(cityGroup);
@@ -476,6 +479,8 @@ function buildCalendarCity() {
   const aIdx = contribs.map((c, i) => (c.count > 0 ? i : -1)).filter((i) => i >= 0);
   const trs = [];
   let towers = 0, parks = 0, lakes = 0;
+  const parkTileGeo = new THREE.BoxGeometry(1.52, 0.08, 1.52);
+  const lakeTileGeo = new THREE.BoxGeometry(1.58, 0.06, 1.58);
   contribs.forEach((day, i) => {
     const w = Math.floor(i / 7), d = i % 7, x = -((weeks - 1) * cell) / 2 + w * cell, z = -3 * cell + d * cell;
     if (day.count > 0) {
@@ -487,10 +492,10 @@ function buildCalendarCity() {
     } else {
       let nearest = 999; for (const ai of aIdx) nearest = Math.min(nearest, Math.abs(i - ai));
       if (aIdx.length === 0 ? (w + d) % 3 !== 0 : nearest <= 24 || d === 0 || d === 6) {
-        parks++; const tile = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 1.52), mats.grass); tile.position.set(x, 0.66, z); cityGroup.add(tile);
+        parks++; const tile = new THREE.Mesh(parkTileGeo, mats.grass); tile.position.set(x, 0.66, z); cityGroup.add(tile);
         if (rng() < 0.55) trs.push({ x, y: 0.7, z, scale: 0.5 + rng() * 0.22 });
       } else {
-        lakes++; const wt = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.06, 1.58), lm); wt.position.set(x, 0.63, z); cityGroup.add(wt); lakeWaterMeshes.push(wt);
+        lakes++; const wt = new THREE.Mesh(lakeTileGeo, lm); wt.position.set(x, 0.63, z); cityGroup.add(wt); lakeWaterMeshes.push(wt);
       }
     }
   });
