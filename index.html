@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gothic NYC Commit City — saarasinggh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
+      }
+    }
+  </script>
+</head>
+<body class="theme-night">
+  <canvas id="city-canvas"></canvas>
+  <div id="labels-layer"></div>
+
+  <!-- Top-left Brand + GitHub Profile + Stats -->
+  <header class="hud-panel hud-top-left">
+    <div class="brand-row">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div>
+        <h1 class="brand-title">Gotham Commit City</h1>
+        <p class="brand-subtitle" id="profile-subtitle">
+          <a id="profile-link" href="https://github.com/saarasinggh" target="_blank" rel="noopener">@saarasinggh</a>
+          <span class="dot">·</span>
+          <span id="profile-name">Sara Singh</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-item">
+        <span class="stat-value" id="stat-commits">22</span>
+        <span class="stat-label">Commits</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-towers">6</span>
+        <span class="stat-label" id="stat-towers-label">Spires</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-parks">6</span>
+        <span class="stat-label">Parks</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-lakes">3</span>
+        <span class="stat-label">Lakes</span>
+      </div>
+    </div>
+
+    <form class="username-form" id="username-form" autocomplete="off">
+      <span class="at-prefix">@</span>
+      <input
+        type="text"
+        id="username-input"
+        value="saarasinggh"
+        placeholder="github username"
+        aria-label="GitHub username"
+      />
+      <button type="submit" id="load-btn">Load</button>
+    </form>
+    <p class="data-note" id="data-note">
+      Public contributions via GitHub API · Peak day: 9 commits (Aug 30, 2026)
+    </p>
+  </header>
+
+  <!-- Top-right Atmosphere, Layout, Year & Gothic Music -->
+  <aside class="hud-panel hud-top-right">
+    <div class="control-group">
+      <span class="control-label">District View</span>
+      <div class="segmented" id="mode-toggle">
+        <button data-mode="manhattan" class="active" title="Curated Gothic Manhattan skyline mapped to your active commit days, parks, and lakes">Manhattan</button>
+        <button data-mode="individual" title="Literally 1 Gothic tower per individual commit">1-to-1 Towers</button>
+        <button data-mode="calendar" title="Full 53×7 contribution calendar grid turned into spires, parks, and lakes">Calendar</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">Year</span>
+      <div class="segmented" id="year-toggle"></div>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">Atmosphere</span>
+      <div class="segmented" id="time-toggle">
+        <button data-time="day">Overcast</button>
+        <button data-time="golden">Crimson</button>
+        <button data-time="night" class="active">Moonlight</button>
+      </div>
+    </div>
+
+    <!-- Gothic Music Control -->
+    <div class="control-group music-box">
+      <div class="music-header">
+        <span class="control-label">Gothic Score</span>
+        <button class="music-toggle-btn" id="btn-music" title="Play or pause procedural Gothic soundtrack">
+          <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span id="music-btn-label">Play Music</span>
+        </button>
+      </div>
+      <div class="segmented" id="music-mood-toggle">
+        <button data-mood="organ" class="active" title="Cathedral pipe organ & bell chimes in D minor">Organ</button>
+        <button data-mood="cello" title="Midnight cello drone, music box & light rain in C minor">Cello</button>
+        <button data-mood="bells" title="Gotham night rain & echoing cathedral clocktower bells in E minor">Bells</button>
+      </div>
+      <div class="volume-row">
+        <span class="vol-label">Vol</span>
+        <input type="range" id="music-volume" min="0" max="100" value="55" aria-label="Music volume" />
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="chip-btn active" id="btn-labels" title="Toggle floating landmark labels">Labels</button>
+      <button class="chip-btn active" id="btn-orbit" title="Toggle gentle camera orbit">Orbit</button>
+      <button class="chip-btn" id="btn-shot" title="Download PNG snapshot">Snapshot</button>
+    </div>
+  </aside>
+
+  <!-- Bottom-left Legend -->
+  <section class="hud-panel hud-bottom-left legend-panel">
+    <div class="legend-item">
+      <span class="legend-swatch swatch-tower"></span>
+      <div>
+        <strong>Cathedral Spires</strong>
+        <span id="legend-tower-desc">Active commit days (height = commits)</span>
+      </div>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch swatch-park"></span>
+      <div>
+        <strong>Twilight Parks</strong>
+        <span>Quiet weeks &amp; resting days</span>
+      </div>
+    </div>
+    <div class="legend-item">
+      <span class="legend-swatch swatch-lake"></span>
+      <div>
+        <strong>Obsidian Lakes</strong>
+        <span>Zero-commit stretches</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom-right Camera Presets -->
+  <nav class="hud-panel hud-bottom-right camera-bar" aria-label="Camera views">
+    <button data-cam="aerial" class="active">Aerial</button>
+    <button data-cam="skyline">Spires</button>
+    <button data-cam="park">Park</button>
+    <button data-cam="lake">Lakeside</button>
+    <button data-cam="bridge">Bridge</button>
+  </nav>
+
+  <!-- Floating Inspector Card -->
+  <div class="inspector-card hidden" id="inspector-card">
+    <div class="inspector-badge" id="inspector-badge">SPIRE</div>
+    <h2 class="inspector-title" id="inspector-title">Peak Commit Cathedral</h2>
+    <p class="inspector-meta" id="inspector-meta">2026-08-30 · 9 commits</p>
+    <p class="inspector-body" id="inspector-body"></p>
+    <div class="inspector-tags" id="inspector-tags"></div>
+  </div>
+
+  <!-- Toast message -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Hover tooltip -->
+  <div class="tooltip hidden" id="tooltip"></div>
+
+  <script src="./data.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
