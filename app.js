@@ -92,10 +92,10 @@ let camTween = null;
 function setCameraPreset(preset, instant = false) {
   const isCal = state.mode === 'calendar';
   const presets = {
-    // Classic Cologne Blue-Hour Postcard framing: full Kölner Dom + Hohenzollern Bridge + Rhine reflections!
+    // Classic Cologne Blue-Hour Postcard framing: Cathedral + full Hohenzollern Bridge + anchored Deutz Mainland!
     aerial: isCal
       ? { pos: [0, 38, 60], target: [0, 2, 0] }
-      : { pos: [20, 21, 74], target: [2, 8.2, -1] },
+      : { pos: [22, 22, 80], target: [5, 8.2, -1] },
     skyline: isCal
       ? { pos: [38, 14, 24], target: [10, 5, 0] }
       : { pos: [-16, 12.5, 34], target: [-10, 12.5, -2] },
@@ -128,13 +128,13 @@ function setCameraPreset(preset, instant = false) {
 controls.addEventListener('start', () => (camTween = null));
 
 // ---------------------------------------------------------------------------
-// Rich Blue-Hour Lighting & Sky Dome (NO Pitch-Black Crush!)
+// Mysterious Classy Nocturnal Lighting (Sculpted, Rich — NOT Crushed Black!)
 // ---------------------------------------------------------------------------
-const hemiLight = new THREE.HemisphereLight(0x8fb2f0, 0x3b3342, 1.15);
+const hemiLight = new THREE.HemisphereLight(0x6c88bd, 0x222030, 0.92);
 scene.add(hemiLight);
 
-// Crisp cool moonlight key light casting delicate architectural shadows
-const keyLight = new THREE.DirectionalLight(0xd9e6ff, 1.65);
+// Crisp silver moonlight key light carving out stone buttresses & alpine slopes
+const keyLight = new THREE.DirectionalLight(0xc2d5f5, 1.48);
 keyLight.position.set(-40, 48, 38);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
@@ -148,13 +148,13 @@ keyLight.shadow.camera.bottom = -shD;
 keyLight.shadow.bias = -0.0005;
 scene.add(keyLight);
 
-// Warm champagne-gold horizon bounce lighting up the Cathedral stonework!
-const warmBounce = new THREE.DirectionalLight(0xffcb8c, 1.2);
+// Subtle warm antique-gold architectural bounce (never garish orange)
+const warmBounce = new THREE.DirectionalLight(0xd9b384, 0.68);
 warmBounce.position.set(42, 18, 36);
 scene.add(warmBounce);
 
-// Dramatic back rim light separating lacy twin spires from the sapphire sky!
-const rimLight = new THREE.DirectionalLight(0x7ca6f5, 0.9);
+// Dramatic cool-blue back rim light separating spires & dark apparitions from sky
+const rimLight = new THREE.DirectionalLight(0x7ca2e8, 1.15);
 rimLight.position.set(-20, 26, -55);
 scene.add(rimLight);
 
@@ -191,12 +191,60 @@ const skyMat = new THREE.ShaderMaterial({
 });
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(280, 32, 20), skyMat));
 
-// Soft Luminous Moon positioned gracefully in the upper-left sky above the Cathedral
+// Soft Luminous Full Moon with REAL procedural lunar mare / crater texture!
+function makeMoonTexture() {
+  const s = 512;
+  const c = document.createElement('canvas');
+  c.width = s; c.height = s;
+  const ctx = c.getContext('2d');
+  const rng = mulberry32(1969);
+
+  // Pearlescent warm-silver lunar disc base
+  const base = ctx.createRadialGradient(s * 0.46, s * 0.44, s * 0.06, s * 0.5, s * 0.5, s * 0.52);
+  base.addColorStop(0, '#fbf5e8');
+  base.addColorStop(0.7, '#ded8cb');
+  base.addColorStop(1, '#a39f98');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, s, s);
+
+  // Dark basaltic Lunar Maria (seas) giving unmistakable real moon silhouette!
+  for (let i = 0; i < 24; i++) {
+    const x = s * (0.2 + rng() * 0.6);
+    const y = s * (0.2 + rng() * 0.6);
+    const r = s * (0.04 + rng() * 0.13);
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, 'rgba(92, 96, 108, 0.38)');
+    g.addColorStop(0.65, 'rgba(104, 106, 118, 0.18)');
+    g.addColorStop(1, 'rgba(110, 112, 124, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * (0.9 + rng() * 0.5), r * (0.7 + rng() * 0.4), rng() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle shadowed impact craters
+  for (let i = 0; i < 65; i++) {
+    const x = rng() * s, y = rng() * s;
+    const r = 2 + rng() * 14;
+    ctx.fillStyle = 'rgba(72, 74, 86, 0.16)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 250, 238, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const orbMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(8.5, 28, 28),
-  new THREE.MeshBasicMaterial({ color: 0xfff3d9, fog: false })
+  new THREE.SphereGeometry(8.5, 36, 36),
+  new THREE.MeshBasicMaterial({ map: makeMoonTexture(), color: 0xf4eee0, fog: false })
 );
 orbMesh.position.set(-72, 48, -145);
+orbMesh.rotation.y = 0.8;
 scene.add(orbMesh);
 
 const haloCanvas = document.createElement('canvas');
@@ -221,21 +269,140 @@ haloMesh.position.copy(orbMesh.position);
 scene.add(haloMesh);
 
 // Subtle stars in the upper twilight sky
-const starCount = 720;
+const starCount = 1200;
 const starPositions = new Float32Array(starCount * 3);
+const starColors = new Float32Array(starCount * 3);
 const starRng = mulberry32(808);
 for (let i = 0; i < starCount; i++) {
   const th = starRng() * Math.PI * 2;
-  const ph = Math.acos(starRng() * 0.72 + 0.24);
+  const ph = Math.acos(starRng() * 0.78 + 0.18);
   const r = 225 + starRng() * 20;
   starPositions[i * 3] = r * Math.sin(ph) * Math.cos(th);
   starPositions[i * 3 + 1] = r * Math.cos(ph);
   starPositions[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  const temp = starRng();
+  // Realistic star temperature palette (blue-white, pure white, soft amber)
+  if (temp < 0.35) { starColors[i * 3] = 0.78; starColors[i * 3 + 1] = 0.87; starColors[i * 3 + 2] = 1.0; }
+  else if (temp < 0.82) { starColors[i * 3] = 0.96; starColors[i * 3 + 1] = 0.96; starColors[i * 3 + 2] = 1.0; }
+  else { starColors[i * 3] = 1.0; starColors[i * 3 + 1] = 0.88; starColors[i * 3 + 2] = 0.72; }
 }
+// Crisp circular soft-glow sprite texture so stars & motes are NEVER blocky squares!
+const starDotCanvas = document.createElement('canvas');
+starDotCanvas.width = 64;
+starDotCanvas.height = 64;
+const sdctx = starDotCanvas.getContext('2d');
+const sdGrad = sdctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+sdGrad.addColorStop(0, 'rgba(255,255,255,1)');
+sdGrad.addColorStop(0.28, 'rgba(240,245,255,0.85)');
+sdGrad.addColorStop(0.6, 'rgba(180,205,255,0.2)');
+sdGrad.addColorStop(1, 'rgba(0,0,0,0)');
+sdctx.fillStyle = sdGrad;
+sdctx.fillRect(0, 0, 64, 64);
+const starDotTex = new THREE.CanvasTexture(starDotCanvas);
+
 const starGeo = new THREE.BufferGeometry();
 starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-const starMat = new THREE.PointsMaterial({ color: 0xecf2ff, size: 0.9, transparent: true, opacity: 0.75, fog: false });
+starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+const starMat = new THREE.PointsMaterial({
+  map: starDotTex,
+  vertexColors: true,
+  size: 0.62,
+  transparent: true,
+  opacity: 0.92,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  fog: false,
+});
 scene.add(new THREE.Points(starGeo, starMat));
+
+// ---- Velvety, Mysterious, Streak-Free Milky Way Astrophotography Band ----
+function makeMilkyWayTexture() {
+  const w = 1536, h = 768;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+  const rng = mulberry32(9001);
+
+  // Organic meandering galactic cloud spine (zero straight parallel bands!)
+  for (let i = 0; i < 160; i++) {
+    const px = rng() * w;
+    const spineY = h * 0.5 + Math.sin((px / w) * Math.PI * 2) * 38;
+    const py = spineY + ((rng() + rng()) / 2 - 0.5) * h * 0.3;
+    const rad = 36 + rng() * 115;
+    const g = ctx.createRadialGradient(px, py, 2, px, py, rad);
+    const pick = rng();
+    if (pick < 0.26) {
+      g.addColorStop(0, 'rgba(218, 186, 152, 0.14)'); // hushed champagne dust
+      g.addColorStop(0.55, 'rgba(130, 114, 148, 0.06)');
+    } else if (pick < 0.65) {
+      g.addColorStop(0, 'rgba(118, 142, 206, 0.13)'); // deep sapphire nebula
+      g.addColorStop(0.6, 'rgba(54, 72, 132, 0.05)');
+    } else {
+      g.addColorStop(0, 'rgba(156, 132, 188, 0.1)'); // muted twilight violet
+      g.addColorStop(0.6, 'rgba(48, 44, 88, 0.04)');
+    }
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(px, py, rad * (1.2 + rng() * 0.6), rad * (0.65 + rng() * 0.35), (rng() - 0.5) * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Softly carved irregular Great Rift dark dust pockets
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 65; i++) {
+    const dx = rng() * w;
+    const dy = h * 0.5 + Math.sin((dx / w) * Math.PI * 2) * 38 + (rng() - 0.5) * 42;
+    const dr = 18 + rng() * 44;
+    const dg = ctx.createRadialGradient(dx, dy, 2, dx, dy, dr);
+    dg.addColorStop(0, 'rgba(0,0,0,0.58)');
+    dg.addColorStop(0.6, 'rgba(0,0,0,0.22)');
+    dg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.ellipse(dx, dy, dr * 1.8, dr * 0.72, (rng() - 0.5) * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Ultra-fine razor-sharp pinpoint starfield embedded inside the nebula
+  for (let i = 0; i < 7200; i++) {
+    const sx = rng() * w;
+    const spineY = h * 0.5 + Math.sin((sx / w) * Math.PI * 2) * 38;
+    const spread = (rng() + rng() + rng()) / 3 - 0.5;
+    const sy = spineY + spread * h * 0.62;
+    const sz = rng() < 0.96 ? 0.5 : 0.95;
+    const alpha = 0.2 + rng() * 0.72;
+    const pick = rng();
+    ctx.fillStyle =
+      pick < 0.25
+        ? `rgba(182, 212, 255, ${alpha})`
+        : pick < 0.8
+        ? `rgba(255, 250, 240, ${alpha})`
+        : `rgba(248, 214, 168, ${alpha})`;
+    ctx.fillRect(sx, sy, sz, sz);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const milkyWayMat = new THREE.MeshBasicMaterial({
+  map: makeMilkyWayTexture(),
+  transparent: true,
+  opacity: 0.72,
+  side: THREE.BackSide,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  fog: false,
+});
+// Diagonal galactic arch placed right across the upper sky behind Kölner Dom & mountains!
+const milkyWayMesh = new THREE.Mesh(new THREE.SphereGeometry(265, 48, 28), milkyWayMat);
+milkyWayMesh.rotation.set(0.32, 0.2, 0.42);
+scene.add(milkyWayMesh);
 
 // Gentle atmospheric golden mist motes / rain shimmer (much subtler than harsh white streaks!)
 const moteCount = 340;
@@ -249,10 +416,11 @@ for (let i = 0; i < moteCount; i++) {
 const moteGeo = new THREE.BufferGeometry();
 moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
 const moteMat = new THREE.PointsMaterial({
-  color: 0xf4dca8,
-  size: 0.18,
+  map: starDotTex,
+  color: 0xe6d6b0,
+  size: 0.14,
   transparent: true,
-  opacity: 0.45,
+  opacity: 0.16,
   blending: THREE.AdditiveBlending,
   depthWrite: false,
 });
@@ -508,17 +676,17 @@ const roseTexGold = makeRoseWindowTexture('#d98d4a', '#fff1c9');
 const roseTexTeal = makeRoseWindowTexture('#4f9e95', '#e8fbf5');
 const clockTex = makeClockfaceTexture();
 
-// Shared warm architectural Cologne materials (SO bright, carved & readable!)
-const limestoneMat = new THREE.MeshStandardMaterial({ color: 0xb2a38d, roughness: 0.78, metalness: 0.08 });
-const warmSandstoneMat = new THREE.MeshStandardMaterial({ color: 0x9c8b73, roughness: 0.8, metalness: 0.06 });
-const darkSlateMat = new THREE.MeshStandardMaterial({ color: 0x353d4e, roughness: 0.52, metalness: 0.32 });
-const embankmentMat = new THREE.MeshStandardMaterial({ color: 0x6c655c, roughness: 0.88 });
-const ironMat = new THREE.MeshStandardMaterial({ color: 0x343c49, roughness: 0.42, metalness: 0.76 });
-const verdigrisMat = new THREE.MeshStandardMaterial({ color: 0x528f82, roughness: 0.44, metalness: 0.48 });
-const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, color: 0x9c9690, roughness: 0.85 });
-const grassMat = new THREE.MeshStandardMaterial({ map: meadowTex, color: 0x6e9d72, roughness: 0.92 });
-const pathMat = new THREE.MeshStandardMaterial({ color: 0xb8a88d, roughness: 0.9 });
-const woodMat = new THREE.MeshStandardMaterial({ color: 0x5e4230, roughness: 0.9 });
+// Shared dark, weathered, aristocratic Cologne stonework materials
+const limestoneMat = new THREE.MeshStandardMaterial({ color: 0x626370, roughness: 0.78, metalness: 0.14 });
+const warmSandstoneMat = new THREE.MeshStandardMaterial({ color: 0x4b4a56, roughness: 0.82, metalness: 0.12 });
+const darkSlateMat = new THREE.MeshStandardMaterial({ color: 0x1e2432, roughness: 0.48, metalness: 0.38 });
+const embankmentMat = new THREE.MeshStandardMaterial({ color: 0x3b3d4a, roughness: 0.88 });
+const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e232e, roughness: 0.38, metalness: 0.82 });
+const verdigrisMat = new THREE.MeshStandardMaterial({ color: 0x335d58, roughness: 0.45, metalness: 0.5 });
+const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, color: 0x5c5d68, roughness: 0.84 });
+const grassMat = new THREE.MeshStandardMaterial({ map: meadowTex, color: 0x41664d, roughness: 0.92 });
+const pathMat = new THREE.MeshStandardMaterial({ color: 0x706c70, roughness: 0.9 });
+const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2c24, roughness: 0.9 });
 
 const facadeCache = new Map();
 function getFacadeMaterial(style, seed) {
@@ -526,20 +694,20 @@ function getFacadeMaterial(style, seed) {
   if (facadeCache.has(key)) return facadeCache.get(key);
 
   const palettes = {
-    // Floodlit warm champagne trachyte for Kölner Dom!
-    deco: { wall: '#8e816e', rib: '#b8a88e', windowLit: '#ffdfa0', stainedTint: '#d89b5a', cols: 6, rows: 14, litChance: 0.24, stainedChance: 0.14 },
-    // Pale warm Rhenish limestone for St. Martin Belfry
-    chrysler: { wall: '#9a8e7c', rib: '#bfb29c', windowLit: '#ffe6b5', stainedTint: '#d8aa6a', cols: 6, rows: 12, litChance: 0.26, stainedChance: 0.1 },
-    // Weathered stone + verdigris accents for Abbey
-    emerald: { wall: '#667572', rib: '#8da19b', windowLit: '#f2e8c4', stainedTint: '#6cb8a6', cols: 6, rows: 13, litChance: 0.26, stainedChance: 0.16 },
-    // Warm slate-stone belfry
-    glass: { wall: '#737682', rib: '#9aa0ad', windowLit: '#ffe4ae', stainedTint: '#cfa36e', cols: 6, rows: 12, litChance: 0.24, stainedChance: 0.08 },
-    // Warm sandstone Rathaus Clocktower
-    copper: { wall: '#8f7261', rib: '#b59985', windowLit: '#ffe0a3', stainedTint: '#cf8255', cols: 5, rows: 10, litChance: 0.3, stainedChance: 0.1 },
-    // Rhineland warm terracotta brick gable house
-    brick: { wall: '#8c5548', rib: '#b58d75', windowLit: '#ffe3a8', stainedTint: '#d48d56', cols: 4, rows: 6, litChance: 0.38, stainedChance: 0.08 },
-    // Honey sandstone Rhine chapel
-    sandstone: { wall: '#a8967c', rib: '#c8b69b', windowLit: '#ffebc2', stainedTint: '#6ab3a6', cols: 5, rows: 4, litChance: 0.36, stainedChance: 0.24 },
+    // Dark weathered gothic obsidian-limestone for Kölner Dom!
+    deco: { wall: '#3e3f4d', rib: '#616273', mortar: 'rgba(12,13,20,0.34)', windowDark: '#121622', windowLit: '#f0cfa0', stainedTint: '#9c7852', cols: 6, rows: 14, litChance: 0.22, stainedChance: 0.12 },
+    // Moody gunmetal-slate ashlar for St. Martin Belfry
+    chrysler: { wall: '#464857', rib: '#6c6f82', mortar: 'rgba(12,13,20,0.32)', windowDark: '#141824', windowLit: '#ebd0a2', stainedTint: '#a38258', cols: 6, rows: 12, litChance: 0.24, stainedChance: 0.1 },
+    // Dark moss-stone + aged verdigris for Abbey
+    emerald: { wall: '#304042', rib: '#4f6968', mortar: 'rgba(10,16,18,0.34)', windowDark: '#10181c', windowLit: '#d8e3cf', stainedTint: '#4f998c', cols: 6, rows: 13, litChance: 0.24, stainedChance: 0.14 },
+    // Charcoal-blue gothic belfry
+    glass: { wall: '#353a4a', rib: '#565d73', mortar: 'rgba(12,14,22,0.34)', windowDark: '#121624', windowLit: '#ebd2a6', stainedTint: '#8e7758', cols: 6, rows: 12, litChance: 0.22, stainedChance: 0.08 },
+    // Aged pewter-bronze Rathaus Clocktower
+    copper: { wall: '#4a3d3c', rib: '#6f5c58', mortar: 'rgba(14,10,12,0.34)', windowDark: '#18141a', windowLit: '#f0cea0', stainedTint: '#9e6c54', cols: 5, rows: 10, litChance: 0.28, stainedChance: 0.1 },
+    // Deep oxblood gothic brick gable house
+    brick: { wall: '#502e30', rib: '#785754', mortar: 'rgba(16,10,12,0.35)', windowDark: '#181216', windowLit: '#f2d2a2', stainedTint: '#a6714d', cols: 4, rows: 6, litChance: 0.34, stainedChance: 0.08 },
+    // Weathered twilight limestone chapel
+    sandstone: { wall: '#57535c', rib: '#7d7782', mortar: 'rgba(16,15,20,0.3)', windowDark: '#181a24', windowLit: '#f2d8ac', stainedTint: '#54968c', cols: 5, rows: 4, litChance: 0.34, stainedChance: 0.2 },
   };
   const cfg = palettes[style] || palettes.deco;
   const tex = makeStoneFacadeTextures({ ...cfg, seed });
@@ -547,9 +715,9 @@ function getFacadeMaterial(style, seed) {
     map: tex.map,
     emissive: new THREE.Color(0xffffff),
     emissiveMap: tex.emissiveMap,
-    emissiveIntensity: 0.58,
-    roughness: 0.74,
-    metalness: 0.12,
+    emissiveIntensity: 0.56,
+    roughness: 0.72,
+    metalness: 0.2,
   });
   facadeCache.set(key, mat);
   return mat;
@@ -560,16 +728,202 @@ const lampLightMaterials = [];
 const beaconMeshes = [];
 
 // ---------------------------------------------------------------------------
-// Deep Sapphire Rippling Rhine River
+// Real Normal-Mapped Rippling Rhine River (Broken Moonlight Shimmer, NO Smear!)
 // ---------------------------------------------------------------------------
-const oceanGeo = new THREE.PlaneGeometry(420, 420, 64, 64);
+function makeWaterNormalTexture() {
+  // Seamless tileable organic fBM wave normal map (zero plaid/checkerboard grid!)
+  const sz = 256;
+  const c = document.createElement('canvas');
+  c.width = sz; c.height = sz;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(sz, sz);
+  const d = img.data;
+
+  const hash = (ix, iy, p) => {
+    const x = ((ix % p) + p) % p;
+    const y = ((iy % p) + p) % p;
+    const s = Math.sin(x * 127.1 + y * 311.7 + p * 17.3) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const tileNoise = (u, v, period) => {
+    const x = u * period, y = v * period;
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy, period), b = hash(ix + 1, iy, period);
+    const e = hash(ix, iy + 1, period), f = hash(ix + 1, iy + 1, period);
+    return a + (b - a) * ux + (e - a) * uy + (a - b - e + f) * ux * uy;
+  };
+  const field = new Float32Array(sz * sz);
+  for (let y = 0; y < sz; y++) {
+    for (let x = 0; x < sz; x++) {
+      const u = x / sz, v = y / sz;
+      // Slightly stretched along X so moonlight breaks into realistic horizontal river ripples!
+      field[y * sz + x] =
+        tileNoise(u, v, 6) * 0.42 +
+        tileNoise(u, v, 12) * 0.28 +
+        tileNoise(u, v, 24) * 0.18 +
+        tileNoise(u, v, 48) * 0.12;
+    }
+  }
+  const at = (x, y) => field[(((y % sz) + sz) % sz) * sz + (((x % sz) + sz) % sz)];
+  for (let y = 0; y < sz; y++) {
+    for (let x = 0; x < sz; x++) {
+      const dx = (at(x + 1, y) - at(x - 1, y)) * 4.2;
+      const dy = (at(x, y + 1) - at(x, y - 1)) * 7.8;
+      const len = Math.hypot(dx, dy, 1);
+      const idx = (y * sz + x) * 4;
+      d[idx] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+      d[idx + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+      d[idx + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 18);
+  return tex;
+}
+
+const waterNormalTex = makeWaterNormalTexture();
+const oceanGeo = new THREE.PlaneGeometry(460, 460, 48, 48);
 oceanGeo.rotateX(-Math.PI / 2);
 const oceanMat = new THREE.MeshStandardMaterial({
-  color: 0x1d3559,
-  roughness: 0.36,
-  metalness: 0.45,
+  color: 0x162b4a,
+  roughness: 0.26,
+  metalness: 0.58,
+  normalMap: waterNormalTex,
+  normalScale: new THREE.Vector2(0.45, 0.45),
 });
 scene.add(new THREE.Mesh(oceanGeo, oceanMat));
+
+const mountainMats = [];
+function buildScenicMountains() {
+  const mGroup = new THREE.Group();
+
+  // Domain-warped 7-octave ridged multifractal fBM for realistic jagged alpine edges
+  const hash2 = (x, z) => {
+    const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  };
+  const vnoise = (x, z) => {
+    const ix = Math.floor(x), iz = Math.floor(z);
+    const fx = x - ix, fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+    return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+  };
+  const ridgedFbm = (x, z, oct = 7) => {
+    // Subtle domain warp breaks up repetitive sinusoidal regularity
+    const wx = x + (vnoise(x * 0.65 + 4.1, z * 0.65 - 2.3) - 0.5) * 1.4;
+    const wz = z + (vnoise(x * 0.65 - 1.7, z * 0.65 + 5.9) - 0.5) * 1.4;
+    let val = 0, amp = 0.52, freq = 1, weight = 1;
+    for (let i = 0; i < oct; i++) {
+      let n = vnoise(wx * freq, wz * freq);
+      n = 1.0 - Math.abs(n * 2.0 - 1.0); // crisp eroded ridge line
+      n *= n;
+      n *= weight;
+      weight = Math.min(1, Math.max(0.25, n * 1.8));
+      val += n * amp;
+      freq *= 2.12;
+      amp *= 0.49;
+    }
+    return val;
+  };
+
+  // Three atmospheric layers for genuine aerial depth (foothills -> craggy alpine -> distant mist)
+  const layers = [
+    {
+      r: 108, width: 34, segsA: 300, segsR: 16, amp: 15, freq: 0.045, seed: 2.3,
+      forest: 0x162033, rock: 0x222f47, snow: 0x4b5f80, snowThreshold: 0.85, flat: false,
+    },
+    {
+      r: 146, width: 52, segsA: 420, segsR: 28, amp: 32, freq: 0.04, seed: 13.7,
+      forest: 0x1b263d, rock: 0x2f3f5c, snow: 0xc2d2ea, snowThreshold: 0.56, flat: true,
+    },
+    {
+      r: 188, width: 56, segsA: 320, segsR: 18, amp: 38, freq: 0.032, seed: 29.4,
+      forest: 0x2a3554, rock: 0x435175, snow: 0xb7c7e2, snowThreshold: 0.62, flat: false,
+    },
+  ];
+
+  for (const L of layers) {
+    const verts = [];
+    const cols = [];
+    const indices = [];
+    const heights = [];
+    const cForest = new THREE.Color(L.forest);
+    const cRock = new THREE.Color(L.rock);
+    const cSnow = new THREE.Color(L.snow);
+    const tmp = new THREE.Color();
+
+    for (let ia = 0; ia <= L.segsA; ia++) {
+      const a = (ia / L.segsA) * Math.PI * 2;
+      // Subtle organic range modulation so some sectors open into dramatic mountain passes
+      const passMask = 0.55 + 0.45 * Math.sin(a * 3 + L.seed * 0.4) * Math.cos(a * 2 - 0.5);
+      for (let ir = 0; ir <= L.segsR; ir++) {
+        const v = ir / L.segsR;
+        const rad = L.r + (v - 0.5) * L.width;
+        const wx = Math.cos(a) * rad;
+        const wz = Math.sin(a) * rad;
+        // Sharper triangular alpine ridge crest profile
+        const envelope = Math.pow(Math.max(0, 1 - Math.abs(v * 2 - 1)), 1.05);
+        const hField = ridgedFbm(wx * L.freq + L.seed, wz * L.freq - L.seed * 0.7, 7);
+        const y = Math.max(-2.5, Math.pow(hField, 1.08) * L.amp * envelope * (0.68 + passMask * 0.52) - 2.0);
+        verts.push(wx, y, wz);
+        heights.push(y);
+      }
+    }
+
+    const stride = L.segsR + 1;
+    for (let ia = 0; ia < L.segsA; ia++) {
+      for (let ir = 0; ir < L.segsR; ir++) {
+        const a0 = ia * stride + ir;
+        const a1 = a0 + 1;
+        const b0 = (ia + 1) * stride + ir;
+        const b1 = b0 + 1;
+        indices.push(a0, b0, a1, a1, b0, b1);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+
+    // Realistic crisp slope-aware snow, granite faces & subtle rock strata
+    const norms = geo.attributes.normal;
+    for (let i = 0; i < heights.length; i++) {
+      const hNorm = Math.min(1, Math.max(0, heights[i] / (L.amp * 0.74)));
+      const flatness = Math.max(0, norms.getY(i));
+      const strata = Math.sin(heights[i] * 1.45) * 0.035;
+      const effH = hNorm + strata;
+      if (effH < 0.36) {
+        tmp.lerpColors(cForest, cRock, effH / 0.36);
+      } else {
+        const rawSnow = (effH - L.snowThreshold) * 3.8 + (flatness - 0.72) * 1.4;
+        const snowAmt = Math.min(1, Math.max(0, rawSnow));
+        tmp.lerpColors(cRock, cSnow, snowAmt * Math.min(1, Math.max(0, (effH - 0.42) * 3.2)));
+      }
+      cols.push(tmp.r, tmp.g, tmp.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      color: 0xffffff,
+      roughness: 0.96,
+      metalness: 0.02,
+      flatShading: L.flat,
+    });
+    mountainMats.push(mat);
+    mGroup.add(new THREE.Mesh(geo, mat));
+  }
+  scene.add(mGroup);
+}
+buildScenicMountains();
 
 // City container & animation registries
 let cityGroup = new THREE.Group();
@@ -580,6 +934,9 @@ let animatedBoats = [];
 let animatedTrains = [];
 let animatedTrees = [];
 let animatedBats = [];
+let animatedWhiteBirds = [];
+let animatedDeathEaters = [];
+let animatedDragons = [];
 let lakeMistMeshes = [];
 let lakeWaterMeshes = [];
 let landmarkPins = [];
@@ -594,6 +951,9 @@ function clearCity() {
   animatedTrains = [];
   animatedTrees = [];
   animatedBats = [];
+  animatedWhiteBirds = [];
+  animatedDeathEaters = [];
+  animatedDragons = [];
   lakeMistMeshes = [];
   lakeWaterMeshes = [];
   beaconMeshes.length = 0;
@@ -641,15 +1001,25 @@ function makeRhineBankShape(rx, rz, lobes = 0.08) {
 }
 
 function buildRoundedIsland(rx, rz) {
+  // Lower submerged quay apron & riverside promenade terrace steps
+  const lowerShape = makeRhineBankShape(rx + 1.1, rz + 1.1, 0.06);
+  const lowerGeo = new THREE.ExtrudeGeometry(lowerShape, { depth: 1.5, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.28, bevelSegments: 2 });
+  lowerGeo.rotateX(-Math.PI / 2);
+  const lower = new THREE.Mesh(lowerGeo, warmSandstoneMat);
+  lower.position.y = -1.35;
+  lower.receiveShadow = true;
+  cityGroup.add(lower);
+
+  // Main upper stone embankment retaining wall
   const shape = makeRhineBankShape(rx, rz, 0.06);
-  const bankGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.3, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.45, bevelSegments: 2 });
+  const bankGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.35, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.34, bevelSegments: 2 });
   bankGeo.rotateX(-Math.PI / 2);
   const bank = new THREE.Mesh(bankGeo, embankmentMat);
   bank.position.y = -1.6;
   bank.receiveShadow = true;
   cityGroup.add(bank);
 
-  const plazaShape = makeRhineBankShape(rx - 0.8, rz - 0.8, 0.06);
+  const plazaShape = makeRhineBankShape(rx - 0.7, rz - 0.7, 0.06);
   const plazaGeo = new THREE.ExtrudeGeometry(plazaShape, { depth: 0.14, bevelEnabled: false });
   plazaGeo.rotateX(-Math.PI / 2);
   const plaza = new THREE.Mesh(plazaGeo, cobbleMat);
@@ -657,9 +1027,27 @@ function buildRoundedIsland(rx, rz) {
   plaza.receiveShadow = true;
   cityGroup.add(plaza);
 
+  // Carved stone riverside parapet bollards & iron railing around perimeter quay!
+  const bollardGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.44, 6);
+  const postCount = 46;
+  for (let i = 0; i < postCount; i++) {
+    const a = (i / postCount) * Math.PI * 2;
+    const wave = 1 + 0.06 * Math.sin(a * 2 + 0.5) + 0.039 * Math.cos(a * 3 - 0.8);
+    const px = Math.cos(a) * (rx - 0.38) * wave;
+    const pz = -Math.sin(a) * (rz - 0.38) * wave;
+    // Leave clean opening where Hohenzollern Bridge enters on the East side
+    if (px > rx * 0.75 && Math.abs(pz - 1.5) < 3.6) continue;
+    const bol = new THREE.Mesh(bollardGeo, limestoneMat);
+    bol.position.set(px, 1.15, pz);
+    cityGroup.add(bol);
+    if (i % 5 === 0) {
+      cityGroup.add(buildParkLamp(px * 0.96, 0.96, pz * 0.96));
+    }
+  }
+
   // Subtle curved riverside grass embankment on the East side (Rheinpark!)
   const parkShape = makeRhineBankShape(rx * 0.46, rz * 0.82, 0.09);
-  const pGeo = new THREE.ExtrudeGeometry(parkShape, { depth: 0.1, bevelEnabled: false });
+  const pGeo = new THREE.ExtrudeGeometry(parkShape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.18, bevelSegments: 1 });
   pGeo.rotateX(-Math.PI / 2);
   const park = new THREE.Mesh(pGeo, grassMat);
   park.position.set(rx * 0.36, 0.94, 0);
@@ -804,12 +1192,12 @@ function buildCologneCathedral(height, width, depth, mat) {
   });
   lampLightMaterials.push(warmGlowMat);
 
-  // Subtle warm architectural uplight bathing the entire cathedral in champagne gold!
-  const floodLight = new THREE.PointLight(0xffcb80, 38, 36, 1.5);
-  floodLight.position.set(0, 8.5, depth * 1.4);
+  // Restrained mysterious champagne-silver architectural uplight (dark, moody & classy!)
+  const floodLight = new THREE.PointLight(0xd9c29e, 18, 34, 1.6);
+  floodLight.position.set(0, 8.5, depth * 1.45);
   g.add(floodLight);
-  const floodBack = new THREE.PointLight(0xffc375, 22, 28, 1.6);
-  floodBack.position.set(0, 7.5, -depth * 1.5);
+  const floodBack = new THREE.PointLight(0x88aae6, 16, 30, 1.6);
+  floodBack.position.set(0, 10, -depth * 1.6);
   g.add(floodBack);
 
   const plinth = cast(new THREE.Mesh(new THREE.BoxGeometry(width * 1.72, 0.7, depth * 2.25), warmSandstoneMat));
@@ -876,6 +1264,16 @@ function buildCologneCathedral(height, width, depth, mat) {
     }
   }
 
+  // Subtle iron ridge cresting spikes along the steep nave roof peak
+  const crestBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, naveLen * 0.85), ironMat);
+  crestBar.position.set(0, 0.7 + naveH + roofH * 0.94, -depth * 0.32);
+  g.add(crestBar);
+  for (let i = -3; i <= 3; i++) {
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.42, 4), ironMat);
+    fin.position.set(0, 0.7 + naveH + roofH * 0.94 + 0.22, -depth * 0.32 + i * (naveLen * 0.11));
+    g.add(fin);
+  }
+
   // Slender verdigris crossing flèche
   const flecheH = height * 0.34;
   const fleche = cast(new THREE.Mesh(new THREE.ConeGeometry(0.36, flecheH, 8), verdigrisMat));
@@ -896,6 +1294,10 @@ function buildCologneCathedral(height, width, depth, mat) {
   const westRose = new THREE.Mesh(new THREE.CircleGeometry(Math.min(0.92, width * 0.22), 24), new THREE.MeshBasicMaterial({ map: roseTexGold }));
   westRose.position.set(0, 0.7 + naveH * 0.66, westZ + depth * 0.246);
   g.add(westRose);
+  // Deeply molded 3D stone torus frame ringing the West Rose Window
+  const roseFrame = new THREE.Mesh(new THREE.TorusGeometry(Math.min(0.96, width * 0.228), 0.085, 8, 28), limestoneMat);
+  roseFrame.position.set(0, 0.7 + naveH * 0.66, westZ + depth * 0.254);
+  g.add(roseFrame);
 
   const portalGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.95), warmGlowMat);
   portalGlow.position.set(0, 1.65, westZ + depth * 0.247);
@@ -1058,35 +1460,53 @@ function buildSkyscraper({ height, width = 3.2, depth = 3.2, style = 'glass', se
 // Trees, Gas Lamps, Lakes, Hohenzollern Bridge, Train & Riverboats
 // ---------------------------------------------------------------------------
 function buildTree(rng, scale = 1, autumn = false) {
+  // Refined multi-branch layered European trees (no cartoon cones or bright balls!)
   const g = new THREE.Group();
-  const trunkH = (0.65 + rng() * 0.35) * scale;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.055 * scale, 0.1 * scale, trunkH, 5), woodMat);
+  const trunkH = (0.85 + rng() * 0.45) * scale;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * scale, 0.11 * scale, trunkH, 7), woodMat);
   trunk.position.y = trunkH / 2;
   trunk.castShadow = true;
   g.add(trunk);
 
-  const greens = [0x3d6b4d, 0x4b7f56, 0x2f5a40, 0x56875c];
-  const golds = [0xa87139, 0x994932, 0xc49445, 0x6c7d45];
-  const pal = autumn ? golds : greens;
-  const fMat = new THREE.MeshStandardMaterial({ color: pal[Math.floor(rng() * pal.length)], roughness: 0.9 });
+  const darkPines = [0x1c3027, 0x243b30, 0x1a2c24, 0x2b4235];
+  const autumnLeaves = [0x59342a, 0x6e422c, 0x4e3b2e, 0x3a4232];
+  const pal = autumn ? autumnLeaves : darkPines;
+  const fMat = new THREE.MeshStandardMaterial({ color: pal[Math.floor(rng() * pal.length)], roughness: 0.95 });
 
-  if (rng() > 0.38) {
-    const pine = new THREE.Mesh(new THREE.ConeGeometry(0.4 * scale, 1.75 * scale, 6), fMat);
-    pine.position.y = trunkH + 0.72 * scale;
-    pine.castShadow = true;
-    g.add(pine);
-  } else {
-    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry((0.48 + rng() * 0.16) * scale, 0), fMat);
-    crown.position.y = trunkH + 0.28 * scale;
-    crown.castShadow = true;
-    g.add(crown);
-    if (rng() > 0.5) {
-      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32 * scale, 0), fMat);
-      puff.position.set(0.24 * scale, trunkH + 0.16 * scale, 0.15 * scale);
-      g.add(puff);
+  if (rng() > 0.42) {
+    // Realistic multi-tiered feathery spruce / cypress silhouette
+    const tiers = 4;
+    for (let i = 0; i < tiers; i++) {
+      const f = 1 - i * 0.21;
+      const tier = new THREE.Mesh(new THREE.ConeGeometry(0.56 * f * scale, 0.78 * scale, 7), fMat);
+      tier.position.set((rng() - 0.5) * 0.05 * scale, trunkH * 0.72 + i * 0.48 * scale, (rng() - 0.5) * 0.05 * scale);
+      tier.rotation.y = i * 0.65;
+      tier.castShadow = true;
+      g.add(tier);
     }
+  } else {
+    // Natural forked oak / linden tree with irregular clustered canopy tufts
+    for (let b = 0; b < 3; b++) {
+      const a = (b / 3) * Math.PI * 2 + rng() * 0.6;
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * scale, 0.042 * scale, 0.62 * scale, 5), woodMat);
+      branch.position.set(Math.cos(a) * 0.16 * scale, trunkH + 0.12 * scale, Math.sin(a) * 0.16 * scale);
+      branch.rotation.z = Math.cos(a) * -0.58;
+      branch.rotation.x = Math.sin(a) * 0.58;
+      g.add(branch);
+
+      const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry((0.36 + rng() * 0.14) * scale, 1), fMat);
+      tuft.scale.set(1.2, 0.78, 1.15);
+      tuft.position.set(Math.cos(a) * 0.34 * scale, trunkH + (0.34 + rng() * 0.18) * scale, Math.sin(a) * 0.34 * scale);
+      tuft.castShadow = true;
+      g.add(tuft);
+    }
+    const topTuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42 * scale, 1), fMat);
+    topTuft.scale.set(1.15, 0.72, 1.1);
+    topTuft.position.y = trunkH + 0.56 * scale;
+    topTuft.castShadow = true;
+    g.add(topTuft);
   }
-  animatedTrees.push({ obj: g, phase: rng() * Math.PI * 2, speed: 0.7 + rng() * 0.5 });
+  animatedTrees.push({ obj: g, phase: rng() * Math.PI * 2, speed: 0.65 + rng() * 0.45 });
   return g;
 }
 
@@ -1228,8 +1648,14 @@ function buildHohenzollernBridge(startX, endX, z, deckY = 2.65) {
     }
   }
 
-  // Twin neo-Gothic bridge gatehouse towers
+  // Solid stone abutments anchoring BOTH gatehouse ends down into the riverbed!
   for (const gx of [startX + 0.3, endX - 0.3]) {
+    const abutment = new THREE.Mesh(new THREE.BoxGeometry(2.8, deckY + 1.8, 5.2), embankmentMat);
+    abutment.position.set(gx, deckY / 2 - 0.5, z);
+    abutment.castShadow = true;
+    abutment.receiveShadow = true;
+    g.add(abutment);
+
     for (const gz of [-1.85, 1.85]) {
       const gt = new THREE.Mesh(new THREE.BoxGeometry(1.05, 6.4, 0.92), limestoneMat);
       gt.position.set(gx, deckY + 2.9, z + gz);
@@ -1245,70 +1671,350 @@ function buildHohenzollernBridge(startX, endX, z, deckY = 2.65) {
     g.add(lintel);
   }
 
-  // Illuminated night train gliding smoothly across the Hohenzollern Bridge!
+  // Smooth stone approach ramps connecting BOTH bridge ends cleanly down to ground level (y = 0.96)
+  const rampLen = 6.2;
+  const rampSlope = Math.atan2(deckY - 0.96, rampLen);
+  const rampW = 3.9;
+  const westRamp = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.44, rampW), cobbleMat);
+  westRamp.position.set(startX - rampLen / 2 + 0.3, (deckY + 0.96) / 2 - 0.05, z);
+  westRamp.rotation.z = rampSlope;
+  westRamp.receiveShadow = true;
+  g.add(westRamp);
+
+  const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.44, rampW), cobbleMat);
+  eastRamp.position.set(endX + rampLen / 2 - 0.3, (deckY + 0.96) / 2 - 0.05, z);
+  eastRamp.rotation.z = -rampSlope;
+  eastRamp.receiveShadow = true;
+  g.add(eastRamp);
+
+  // Sleek dark-anthracite & brushed-silver European night express train (NO plain white boxes!)
   const train = new THREE.Group();
-  const trainMat = new THREE.MeshStandardMaterial({ color: 0xe6eaf2, roughness: 0.35, metalness: 0.4 });
-  const winMat = new THREE.MeshBasicMaterial({ color: 0xffe4a8 });
+  const trainBodyMat = new THREE.MeshStandardMaterial({ color: 0x232938, roughness: 0.34, metalness: 0.62 });
+  const trainStripeMat = new THREE.MeshStandardMaterial({ color: 0x7c8fa8, roughness: 0.28, metalness: 0.75 });
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xffdea2 });
   for (let c = 0; c < 3; c++) {
-    const car = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.68, 0.72), trainMat);
-    car.position.set((c - 1) * 2.85, 0.42, 0);
+    const cx = (c - 1) * 2.95;
+    const car = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.64, 0.72), trainBodyMat);
+    car.position.set(cx, 0.42, 0);
     train.add(car);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.18, 0.75), winMat);
-    strip.position.set((c - 1) * 2.85, 0.48, 0);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.12, 0.64), trainStripeMat);
+    roof.position.set(cx, 0.78, 0);
+    train.add(roof);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.16, 0.76), winMat);
+    strip.position.set(cx, 0.48, 0);
     train.add(strip);
   }
+  // Tapered front locomotive nose & warm twin headlamps
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 4), trainBodyMat);
+  nose.rotation.z = -Math.PI / 2;
+  nose.rotation.x = Math.PI / 4;
+  nose.position.set(4.7, 0.38, 0);
+  train.add(nose);
+  const headGlow = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+  headGlow.position.set(5.12, 0.38, 0);
+  train.add(headGlow);
+
   train.position.set(midX, deckY + 0.25, z);
   g.add(train);
   animatedTrains.push({ obj: train, minX: startX + 3.5, maxX: endX - 3.5, speed: 3.4 });
 
-  // Landscaped Deutz right-bank quay
-  const rightBank = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 2.3, 24), embankmentMat);
-  rightBank.position.set(endX + 4.8, -0.35, z);
-  rightBank.receiveShadow = true;
-  g.add(rightBank);
-  const rbGrass = new THREE.Mesh(new THREE.CylinderGeometry(6.3, 6.3, 0.14, 24), grassMat);
-  rbGrass.position.set(endX + 4.8, 0.85, z);
-  g.add(rbGrass);
+  // Broad, anchored Deutz Mainland Bank stretching continuously from the bridge abutment into the eastern mountains!
+  const bankShape = new THREE.Shape();
+  bankShape.moveTo(0, -18);
+  bankShape.quadraticCurveTo(-2.2, -9, -1.6, 0);
+  bankShape.quadraticCurveTo(-2.4, 9, 0.5, 19);
+  bankShape.lineTo(76, 38);
+  bankShape.lineTo(76, -38);
+  bankShape.closePath();
+
+  const bankGeo = new THREE.ExtrudeGeometry(bankShape, {
+    depth: 2.35, bevelEnabled: true, bevelThickness: 0.22, bevelSize: 0.4, bevelSegments: 2,
+  });
+  bankGeo.rotateX(-Math.PI / 2);
+  const mainland = new THREE.Mesh(bankGeo, embankmentMat);
+  mainland.position.set(endX - 0.6, -1.62, z);
+  mainland.receiveShadow = true;
+  g.add(mainland);
+
+  const grassGeo = new THREE.ExtrudeGeometry(bankShape, { depth: 0.12, bevelEnabled: false });
+  grassGeo.rotateX(-Math.PI / 2);
+  const mlGrass = new THREE.Mesh(grassGeo, grassMat);
+  mlGrass.position.set(endX - 0.2, 0.86, z);
+  mlGrass.scale.set(0.98, 1, 0.96);
+  mlGrass.receiveShadow = true;
+  g.add(mlGrass);
+
+  // Cobblestone road continuing straight east from the bridge ramp onto the mainland
+  const mlRoad = new THREE.Mesh(new THREE.BoxGeometry(58, 0.08, 4.0), cobbleMat);
+  mlRoad.position.set(endX + 31, 0.96, z);
+  mlRoad.receiveShadow = true;
+  g.add(mlRoad);
+
+  // Trees & warm gaslamps lining the Deutz mainland riverbank!
   const brng = mulberry32(512);
-  for (let i = 0; i < 8; i++) {
-    const t = buildTree(brng, 0.9, i % 2 === 0);
-    const a = (i / 8) * Math.PI * 2;
-    t.position.set(endX + 4.8 + Math.cos(a) * 3.4, 0.92, z + Math.sin(a) * 3.4);
+  for (let i = 0; i < 28; i++) {
+    const t = buildTree(brng, 0.9 + brng() * 0.55, i % 3 === 0);
+    const tx = endX + 4.5 + brng() * 34;
+    const tz = z + (brng() > 0.5 ? 1 : -1) * (4.2 + brng() * 11);
+    t.position.set(tx, 0.96, tz);
     g.add(t);
+  }
+  for (const lx of [endX + 6, endX + 14, endX + 22]) {
+    g.add(buildParkLamp(lx, 0.96, z + 2.8));
+    g.add(buildParkLamp(lx, 0.96, z - 2.8));
   }
 
   cityGroup.add(g);
 }
 
-function buildSailboat(radiusX, radiusZ, phase, speed) {
+function buildSailboat(radiusX, radiusZ, phase, speed, scale = 1.0) {
+  // Magnificent 3-masted Historic Rhine Tall Ship / Barque!
   const g = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.26, 1.7), new THREE.MeshStandardMaterial({ color: 0x3b2d26, roughness: 0.7 }));
-  hull.position.y = 0.1;
+  g.scale.setScalar(scale);
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x2c201b, roughness: 0.78 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x6b5036, roughness: 0.65 });
+  const sailMat = new THREE.MeshStandardMaterial({ color: 0xf2e8d4, roughness: 0.85, side: THREE.DoubleSide });
+  const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffd888 });
+
+  // Curved multi-tiered wooden hull (main body + tapered bow + raised stern quarterdeck)
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 4.9), hullMat);
+  hull.position.y = 0.28;
+  hull.castShadow = true;
   g.add(hull);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.65, 5), ironMat);
-  mast.position.y = 0.95;
-  g.add(mast);
-  const sail = new THREE.Mesh(new THREE.ConeGeometry(0.58, 1.38, 3), new THREE.MeshStandardMaterial({ color: 0xefe5d4, roughness: 0.85, side: THREE.DoubleSide }));
-  sail.scale.set(0.18, 1, 1);
-  sail.position.set(0, 1.0, 0.22);
-  g.add(sail);
-  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd888 }));
-  lantern.position.set(0, 0.42, 0.78);
-  g.add(lantern);
+  const stern = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.65, 1.55), trimMat);
+  stern.position.set(0, 0.72, -1.7);
+  g.add(stern);
+  // Warm stern cabin windows glowing on the river!
+  for (const wx of [-0.52, 0, 0.52]) {
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.26), lanternMat);
+    win.position.set(wx, 0.74, -2.49);
+    win.rotation.y = Math.PI;
+    g.add(win);
+  }
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.92, 1.9, 4), hullMat);
+  bow.rotation.x = Math.PI / 2;
+  bow.rotation.z = Math.PI / 4;
+  bow.scale.set(1, 1, 0.52);
+  bow.position.set(0, 0.34, 3.1);
+  g.add(bow);
+  // Bowsprit spar
+  const bowsprit = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 2.5, 6), trimMat);
+  bowsprit.position.set(0, 0.92, 3.5);
+  bowsprit.rotation.x = 1.18;
+  g.add(bowsprit);
+
+  // Three tall masts with billowing curved square sails!
+  const mastSpecs = [
+    { z: 1.35, h: 4.3, sw: 1.85, sh: 1.4 },
+    { z: -0.05, h: 5.4, sw: 2.3, sh: 1.7 },
+    { z: -1.45, h: 4.0, sw: 1.55, sh: 1.2 },
+  ];
+  for (const m of mastSpecs) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.095, m.h, 6), trimMat);
+    mast.position.set(0, 0.55 + m.h / 2, m.z);
+    g.add(mast);
+
+    // Lower + upper billowing sails
+    for (const [sy, f] of [[m.h * 0.45, 1.0], [m.h * 0.78, 0.72]]) {
+      const sail = new THREE.Mesh(
+        new THREE.PlaneGeometry(m.sw * f, m.sh * f, 6, 4),
+        sailMat
+      );
+      const sp = sail.geometry.attributes.position;
+      for (let i = 0; i < sp.count; i++) {
+        const u = sp.getX(i) / (m.sw * f * 0.5);
+        const v = sp.getY(i) / (m.sh * f * 0.5);
+        sp.setZ(i, Math.cos(v * Math.PI * 0.45) * 0.34 * (1 - u * u * 0.25));
+      }
+      sail.geometry.computeVertexNormals();
+      sail.position.set(0, 0.55 + sy, m.z + 0.08);
+      g.add(sail);
+
+      // Yardarm spar
+      const yard = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, m.sw * f * 1.08, 5), trimMat);
+      yard.rotation.z = Math.PI / 2;
+      yard.position.set(0, 0.55 + sy + m.sh * f * 0.5, m.z + 0.06);
+      g.add(yard);
+    }
+
+    // Masthead lantern
+    const ml = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), lanternMat);
+    ml.position.set(0, 0.55 + m.h + 0.08, m.z);
+    g.add(ml);
+  }
+
+  // Forward jib sail
+  const jib = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.5, 3), sailMat);
+  jib.scale.set(0.12, 1, 1);
+  jib.rotation.x = 0.65;
+  jib.position.set(0, 1.9, 2.55);
+  g.add(jib);
+
+  // Subtle warm ship hull reflection light on the dark Rhine!
+  const glow = new THREE.PointLight(0xffcf88, 8, 12, 1.8);
+  glow.position.set(0, 1.2, -1.8);
+  g.add(glow);
+
   cityGroup.add(g);
   animatedBoats.push({ obj: g, rx: radiusX, rz: radiusZ, phase, speed });
 }
 
-function buildBat(cx, cy, cz, radius, phase, speed) {
+function buildWhiteBird(cx, cy, cz, radiusX, radiusZ, phase, speed, scale = 1) {
+  // Majestic articulated snowy-white swan/eagle/albatross with double-hinged curved wings!
   const g = new THREE.Group();
-  const m = new THREE.MeshBasicMaterial({ color: 0x0e101c, side: THREE.DoubleSide });
-  const l = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.24), m);
-  l.position.x = -0.28;
-  const r = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.24), m);
-  r.position.x = 0.28;
-  g.add(l, r);
+  const birdMat = new THREE.MeshStandardMaterial({
+    color: 0xf7faff,
+    emissive: 0xcfe2ff,
+    emissiveIntensity: 0.34,
+    roughness: 0.42,
+    side: THREE.DoubleSide,
+  });
+
+  // Sculpted streamlined torso + graceful curved neck + head
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 10, 8), birdMat);
+  torso.scale.set(0.85, 0.68, 2.15);
+  g.add(torso);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.14 * scale, 0.58 * scale, 6), birdMat);
+  neck.rotation.x = Math.PI / 2 - 0.12;
+  neck.position.set(0, 0.06 * scale, 0.6 * scale);
+  g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12 * scale, 8, 6), birdMat);
+  head.position.set(0, 0.11 * scale, 0.9 * scale);
+  g.add(head);
+  // Splayed feathered tail fan
+  const tailShape = new THREE.Shape();
+  tailShape.moveTo(0, 0);
+  tailShape.lineTo(-0.34 * scale, -0.58 * scale);
+  tailShape.lineTo(0, -0.45 * scale);
+  tailShape.lineTo(0.34 * scale, -0.58 * scale);
+  tailShape.closePath();
+  const tailGeo = new THREE.ShapeGeometry(tailShape);
+  tailGeo.rotateX(Math.PI / 2);
+  const tail = new THREE.Mesh(tailGeo, birdMat);
+  tail.position.set(0, 0.02 * scale, -0.42 * scale);
+  g.add(tail);
+
+  // Double-jointed majestic swept wing (inner wing + outer soaring primary tip!)
+  const makeWingSeg = (wLen, chordRoot, chordTip) => {
+    const s = new THREE.Shape();
+    s.moveTo(0, chordRoot * 0.5);
+    s.quadraticCurveTo(wLen * 0.55, chordRoot * 0.65, wLen, chordTip * 0.2);
+    s.lineTo(wLen, -chordTip * 0.8);
+    s.quadraticCurveTo(wLen * 0.5, -chordRoot * 0.5, 0, -chordRoot * 0.5);
+    s.closePath();
+    const wg = new THREE.ShapeGeometry(s);
+    wg.rotateX(-Math.PI / 2);
+    return wg;
+  };
+  const innerGeo = makeWingSeg(1.05 * scale, 0.62 * scale, 0.44 * scale);
+  const outerGeo = makeWingSeg(1.15 * scale, 0.44 * scale, 0.12 * scale);
+
+  const lInner = new THREE.Group(), lOuter = new THREE.Group();
+  const rInner = new THREE.Group(), rOuter = new THREE.Group();
+
+  const rw1 = new THREE.Mesh(innerGeo, birdMat);
+  const rw2 = new THREE.Mesh(outerGeo, birdMat);
+  rOuter.position.set(1.0 * scale, 0, 0);
+  rOuter.add(rw2); rInner.add(rw1, rOuter);
+
+  const lw1 = new THREE.Mesh(innerGeo, birdMat); lw1.scale.x = -1;
+  const lw2 = new THREE.Mesh(outerGeo, birdMat); lw2.scale.x = -1;
+  lOuter.position.set(-1.0 * scale, 0, 0);
+  lOuter.add(lw2); lInner.add(lw1, lOuter);
+
+  g.add(lInner, rInner);
   cityGroup.add(g);
-  animatedBats.push({ obj: g, leftWing: l, rightWing: r, cx, cy, cz, radius, phase, speed });
+  animatedWhiteBirds.push({ obj: g, lInner, lOuter, rInner, rOuter, cx, cy, cz, radiusX, radiusZ, phase, speed });
+}
+
+function buildDragon(cx, cy, cz, radiusX, radiusZ, phase, speed, scale = 1.0, tint = 0x1d2333) {
+  // Majestic winged dark-obsidian & bronze dragon soaring across the Milky Way & Alps!
+  const g = new THREE.Group();
+  g.scale.setScalar(scale);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.48, metalness: 0.35 });
+  const wingMembraneMat = new THREE.MeshStandardMaterial({
+    color: 0x26293d,
+    emissive: 0x14172a,
+    emissiveIntensity: 0.35,
+    roughness: 0.72,
+    side: THREE.DoubleSide,
+  });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffb84d });
+
+  // Muscular torso
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 8), bodyMat);
+  torso.scale.set(0.85, 0.72, 2.2);
+  g.add(torso);
+
+  // Sinuous arched neck + horned dragon head + glowing ember eyes
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 1.9, 8), bodyMat);
+  neck.rotation.x = Math.PI / 2 - 0.28;
+  neck.position.set(0, 0.36, 1.8);
+  g.add(neck);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.15, 6), bodyMat);
+  head.rotation.x = Math.PI / 2;
+  head.position.set(0, 0.62, 2.95);
+  g.add(head);
+  for (const sx of [-1, 1]) {
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.85, 5), bodyMat);
+    horn.position.set(sx * 0.24, 0.88, 2.55);
+    horn.rotation.x = -0.85;
+    horn.rotation.z = sx * -0.25;
+    g.add(horn);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), eyeMat);
+    eye.position.set(sx * 0.16, 0.7, 2.85);
+    g.add(eye);
+  }
+
+  // Long articulated tapering tail with barbed spade tip
+  const tailSegs = [];
+  for (let i = 0; i < 6; i++) {
+    const r0 = 0.36 * (1 - i * 0.13);
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(r0 * 0.82, r0, 1.1, 6), bodyMat);
+    seg.rotation.x = Math.PI / 2;
+    seg.position.set(0, 0, -1.25 - i * 0.95);
+    g.add(seg);
+    tailSegs.push(seg);
+  }
+  const spade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.85, 3), bodyMat);
+  spade.rotation.x = -Math.PI / 2;
+  spade.scale.set(1, 1, 0.22);
+  spade.position.set(0, 0, -6.95);
+  g.add(spade);
+  tailSegs.push(spade);
+
+  // Huge scalloped leathery dragon wings!
+  const makeDragonWing = (isLeft) => {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0.65);
+    s.lineTo(2.4, 1.55);
+    s.lineTo(4.7, 0.8);
+    s.quadraticCurveTo(3.8, -0.35, 3.2, -1.35);
+    s.quadraticCurveTo(2.5, -0.5, 1.85, -1.15);
+    s.quadraticCurveTo(1.2, -0.3, 0.55, -0.95);
+    s.lineTo(0, -0.6);
+    s.closePath();
+    const geo = new THREE.ShapeGeometry(s);
+    geo.rotateX(-Math.PI / 2);
+    const pivot = new THREE.Group();
+    const mesh = new THREE.Mesh(geo, wingMembraneMat);
+    if (isLeft) mesh.scale.x = -1;
+    pivot.add(mesh);
+    // Wingbone leading edge spar
+    const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 4.7, 5), bodyMat);
+    bone.rotation.z = isLeft ? Math.PI / 2 - 0.12 : -Math.PI / 2 + 0.12;
+    bone.position.set(isLeft ? -2.2 : 2.2, 0.04, 0.95);
+    pivot.add(bone);
+    return pivot;
+  };
+  const leftWing = makeDragonWing(true);
+  const rightWing = makeDragonWing(false);
+  leftWing.position.set(-0.4, 0.28, 0.35);
+  rightWing.position.set(0.4, 0.28, 0.35);
+  g.add(leftWing, rightWing);
+
+  cityGroup.add(g);
+  animatedDragons.push({ obj: g, leftWing, rightWing, tailSegs, cx, cy, cz, radiusX, radiusZ, phase, speed });
 }
 
 // ---------------------------------------------------------------------------
@@ -1402,22 +2108,66 @@ function buildManhattanCity() {
   const rz = activeDays.length > 35 ? 23 : 19;
   const parkTurf = buildRoundedIsland(rx, rz);
 
-  // Subtle decorative Altstadt low gabled cottages framing the base of the Cathedral district
+  // Detailed miniature Rhenish Altstadt townhouses (glowing windows, chimneys & pitched slate roofs!)
   const cottagePositions = [
-    [-20, 10], [-14.5, 11.5], [-4.5, 10.5], [-21.5, -9.5], [-5.5, -10.5],
+    [-20.5, 10.2, 0.2], [-14.8, 11.4, -0.15], [-4.8, 10.6, 0.12], [-21.5, -9.5, 0.08], [-5.5, -10.5, -0.18],
   ];
+  const townWinMat = new THREE.MeshBasicMaterial({ color: 0xf7d8a0 });
   for (let i = 0; i < cottagePositions.length; i++) {
-    const [cx, cz] = cottagePositions[i];
-    const ch = 1.6 + (i % 3) * 0.6;
-    const house = new THREE.Mesh(new THREE.BoxGeometry(2.4, ch, 2.0), i % 2 === 0 ? warmSandstoneMat : limestoneMat);
-    house.position.set(cx, 0.96 + ch / 2, cz);
-    house.castShadow = true;
-    house.receiveShadow = true;
-    cityGroup.add(house);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.35, 4), darkSlateMat);
-    roof.position.set(cx, 0.96 + ch + 0.65, cz);
+    const [cx, cz, rot] = cottagePositions[i];
+    const ch = 1.9 + (i % 3) * 0.55;
+    const th = new THREE.Group();
+    th.position.set(cx, 0.96, cz);
+    th.rotation.y = rot;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, ch, 1.95), i % 2 === 0 ? warmSandstoneMat : limestoneMat);
+    body.position.y = ch / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    th.add(body);
+    // Warm candlelit ground arcade & upper dormer windows
+    for (const wx of [-0.62, 0, 0.62]) {
+      const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.42), townWinMat);
+      w1.position.set(wx, ch * 0.35, 0.985);
+      th.add(w1);
+      if (wx !== 0) {
+        const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.32), townWinMat);
+        w2.position.set(wx, ch * 0.72, 0.985);
+        th.add(w2);
+      }
+    }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.78, 1.55, 4), darkSlateMat);
+    roof.position.y = ch + 0.76;
     roof.rotation.y = Math.PI / 4;
-    cityGroup.add(roof);
+    roof.castShadow = true;
+    th.add(roof);
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.24), warmSandstoneMat);
+    chimney.position.set(0.55, ch + 0.92, -0.32);
+    th.add(chimney);
+    cityGroup.add(th);
+  }
+
+  // Soft ghostly low-lying river mist ribbons hugging the dark Rhine shoreline!
+  const riverMistCanvas = document.createElement('canvas');
+  riverMistCanvas.width = 256; riverMistCanvas.height = 128;
+  const rctx = riverMistCanvas.getContext('2d');
+  const rmGrad = rctx.createRadialGradient(128, 64, 8, 128, 64, 120);
+  rmGrad.addColorStop(0, 'rgba(182, 204, 238, 0.22)');
+  rmGrad.addColorStop(0.55, 'rgba(128, 152, 198, 0.08)');
+  rmGrad.addColorStop(1, 'rgba(40, 56, 92, 0)');
+  rctx.fillStyle = rmGrad;
+  rctx.fillRect(0, 0, 256, 128);
+  const riverMistMat = new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(riverMistCanvas),
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
+  });
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const sp = new THREE.Sprite(riverMistMat);
+    sp.position.set(Math.cos(a) * (rx + 4.5), 1.05 + (i % 3) * 0.45, Math.sin(a) * (rz + 4.5));
+    sp.scale.set(22, 5.5, 1);
+    cityGroup.add(sp);
   }
 
   // Rhine Lakes inside Rheinpark (mapped to longest zero-commit stretches!)
@@ -1503,11 +2253,7 @@ function buildManhattanCity() {
     tower.position.set(slot.x, 0.96, slot.z);
     cityGroup.add(tower);
 
-    if (idx === 0 && h > 9) {
-      for (let bi = 0; bi < 6; bi++) {
-        buildBat(slot.x, h + 7.5 + bi * 0.75, slot.z, 5.6 + bi * 0.5, bi * 1.05, 0.68 + bi * 0.08);
-      }
-    }
+    // (Death Eaters removed — clean starry sky & white birds over Kölner Dom)
 
     const name = landmarkNameFor(day.date, repos, idx, day.count);
     const meta = {
@@ -1530,9 +2276,28 @@ function buildManhattanCity() {
   // Iconic Cologne Hohenzollern Bridge spanning east across the Rhine!
   buildHohenzollernBridge(rx - 4, rx + 19, 1.5, 2.75);
 
-  // River cruisers / sailboats with warm bow lanterns
-  buildSailboat(rx + 18, rz + 12, 0.35, 0.085);
-  buildSailboat(rx + 23, rz + 17, 2.9, -0.075);
+  // Keep tall ships cruising gracefully inside the visible Rhine foreground channel (no awkward edge clipping!)
+  buildSailboat(rx + 6, rz + 10, 0.55, 0.058, 1.08);
+  buildSailboat(rx + 12, rz + 15, 2.45, -0.05, 0.92);
+
+  // Majestic flock of snowy-white swans/albatrosses soaring across the Milky Way & Alps
+  for (let i = 0; i < 9; i++) {
+    buildWhiteBird(
+      6 + (i % 3) * 4.5,
+      19 + (i % 4) * 3.0,
+      -6 + Math.floor(i / 3) * 5,
+      28 + (i % 4) * 5.2,
+      18 + (i % 3) * 4.0,
+      i * 0.68,
+      0.21 + (i % 3) * 0.045,
+      1.05 + (i % 3) * 0.24
+    );
+  }
+
+  // Three majestic winged dragons gliding gracefully across the moonlit mountains & Cathedral!
+  buildDragon(-6, 30, -14, 34, 22, 0.85, 0.22, 1.15, 0x1b2133);
+  buildDragon(8, 25, -24, 42, 26, 3.1, -0.18, 0.95, 0x2a1d28);
+  buildDragon(-14, 36, -6, 26, 18, 4.85, 0.25, 0.82, 0x1c2c33);
 
   updateStatsUI({
     commits: totalCommits,
@@ -1701,9 +2466,13 @@ function applyAtmosphere(mode) {
     oceanMat.color.set(0x3a6e99);
     haloMesh.visible = false;
     starMat.opacity = 0;
+    milkyWayMat.opacity = 0;
     moteMat.opacity = 0.1;
     renderer.toneMappingExposure = 1.08;
     nightGlowMaterials.forEach((m) => (m.emissiveIntensity = 0.16));
+    if (mountainMats[0]) mountainMats[0].color.set(0xc6d4e8);
+    if (mountainMats[1]) mountainMats[1].color.set(0xe4edf7);
+    if (mountainMats[2]) mountainMats[2].color.set(0xeaf1fa);
   } else if (mode === 'golden') {
     skyMat.uniforms.uTop.value.set(0x281938);
     skyMat.uniforms.uMid.value.set(0x6e324a);
@@ -1722,9 +2491,13 @@ function applyAtmosphere(mode) {
     orbMesh.material.color.set(0xffd2a0);
     haloMesh.visible = true;
     starMat.opacity = 0.25;
+    milkyWayMat.opacity = 0.34;
     moteMat.opacity = 0.35;
     renderer.toneMappingExposure = 1.2;
     nightGlowMaterials.forEach((m) => (m.emissiveIntensity = 0.52));
+    if (mountainMats[0]) mountainMats[0].color.set(0xc99ab0);
+    if (mountainMats[1]) mountainMats[1].color.set(0xe2b6c2);
+    if (mountainMats[2]) mountainMats[2].color.set(0xd99fa6);
   } else {
     // Rich Cologne Blue Hour Illuminated (NOT pitch black!)
     skyMat.uniforms.uTop.value.set(0x0c1630);
@@ -1743,10 +2516,14 @@ function applyAtmosphere(mode) {
     oceanMat.color.set(0x203960);
     orbMesh.material.color.set(0xfff3d9);
     haloMesh.visible = true;
-    starMat.opacity = 0.78;
+    starMat.opacity = 0.85;
+    milkyWayMat.opacity = 0.92;
     moteMat.opacity = 0.45;
     renderer.toneMappingExposure = 1.28;
     nightGlowMaterials.forEach((m) => (m.emissiveIntensity = 0.62));
+    if (mountainMats[0]) mountainMats[0].color.set(0xd5e2f7);
+    if (mountainMats[1]) mountainMats[1].color.set(0xeef3ff);
+    if (mountainMats[2]) mountainMats[2].color.set(0xc7d6f2);
   }
 }
 
@@ -1765,7 +2542,7 @@ function updateStatsUI({ commits, towers, towersLabel, parks, lakes, legendTower
   document.getElementById('profile-link').textContent = `@${u.login}`;
   document.getElementById('profile-link').href = u.html_url || `https://github.com/${u.login}`;
   document.getElementById('profile-name').textContent = u.name || `${u.public_repos ?? 0} repos`;
-  document.title = `Cologne Gothic Commit City — ${u.login}`;
+  document.title = `City of Commits — ${u.login}`;
 
   const contribs = getFilteredContributions();
   const peak = contribs.reduce((b, c) => (c.count > b.count ? c : b), { count: 0, date: '' });
@@ -1925,16 +2702,34 @@ document.getElementById('username-form').addEventListener('submit', (e) => {
 
 const musicBtn = document.getElementById('btn-music');
 const musicBtnLabel = document.getElementById('music-btn-label');
+const musicQuickBtn = document.getElementById('btn-music-quick');
+const musicQuickLabel = document.getElementById('music-quick-label');
+const drawerBtn = document.getElementById('btn-drawer');
+const controlsDrawer = document.getElementById('controls-drawer');
 music.setVolume(0.55);
-musicBtn.addEventListener('click', async () => {
-  const playing = await music.toggle();
+
+function syncMusicUI(playing) {
   musicBtn.classList.toggle('playing', playing);
   musicBtnLabel.textContent = playing ? 'Playing' : 'Play Music';
-});
+  if (musicQuickBtn) musicQuickBtn.classList.toggle('playing', playing);
+  if (musicQuickLabel) musicQuickLabel.textContent = playing ? 'Playing' : 'Score';
+}
+
+musicBtn.addEventListener('click', async () => syncMusicUI(await music.toggle()));
+if (musicQuickBtn) {
+  musicQuickBtn.addEventListener('click', async () => syncMusicUI(await music.toggle()));
+}
+if (drawerBtn && controlsDrawer) {
+  drawerBtn.addEventListener('click', () => {
+    const collapsed = controlsDrawer.classList.toggle('is-collapsed');
+    drawerBtn.classList.toggle('active', !collapsed);
+    drawerBtn.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
 document.querySelectorAll('#music-mood-toggle button').forEach((btn) => btn.addEventListener('click', async () => {
   document.querySelectorAll('#music-mood-toggle button').forEach((b) => b.classList.toggle('active', b === btn));
   music.setMood(btn.dataset.mood);
-  if (!music.isPlaying) { await music.start(); musicBtn.classList.add('playing'); musicBtnLabel.textContent = 'Playing'; }
+  if (!music.isPlaying) { await music.start(); syncMusicUI(true); }
 }));
 document.getElementById('music-volume').addEventListener('input', (e) => music.setVolume(Number(e.target.value) / 100));
 
@@ -1963,10 +2758,14 @@ function animate() {
 
   haloMesh.lookAt(camera.position);
 
+  // Smoothly scroll procedural water normal map for broken realistic moonlight shimmer!
+  waterNormalTex.offset.x = (t * 0.018) % 1;
+  waterNormalTex.offset.y = (t * 0.012) % 1;
+
   const posAttr = oceanGeo.attributes.position;
   for (let i = 0; i < posAttr.count; i++) {
     const x = posAttr.getX(i), z = posAttr.getZ(i);
-    posAttr.setY(i, Math.sin(x * 0.08 + t * 1.0) * 0.1 + Math.cos(z * 0.1 + t * 0.8) * 0.08);
+    posAttr.setY(i, Math.sin(x * 0.08 + t * 0.85) * 0.07 + Math.cos(z * 0.1 + t * 0.72) * 0.06);
   }
   posAttr.needsUpdate = true;
 
@@ -1983,13 +2782,39 @@ function animate() {
     lm.obj.position.y = lm.baseY + Math.sin(t * 0.7 + lm.phase) * 0.08;
     lm.obj.material.opacity = 0.08 + Math.sin(t * 0.55 + lm.phase) * 0.03;
   }
-  for (const bat of animatedBats) {
-    const a = t * bat.speed + bat.phase;
-    bat.obj.position.set(bat.cx + Math.cos(a) * bat.radius, bat.cy + Math.sin(t * 2.1 + bat.phase) * 0.55, bat.cz + Math.sin(a) * bat.radius);
-    bat.obj.rotation.y = -a;
-    const flap = Math.sin(t * 11 + bat.phase) * 0.55;
-    bat.leftWing.rotation.z = flap;
-    bat.rightWing.rotation.z = -flap;
+  // Majestic white birds with smooth double-hinged wingbeat wave
+  for (const b of animatedWhiteBirds) {
+    const a = t * b.speed + b.phase;
+    const nx = b.cx + Math.cos(a) * b.radiusX;
+    const ny = b.cy + Math.sin(t * 1.1 + b.phase) * 1.5;
+    const nz = b.cz + Math.sin(a) * b.radiusZ;
+    b.obj.position.set(nx, ny, nz);
+    b.obj.rotation.y = Math.atan2(-Math.sin(a) * b.radiusX, Math.cos(a) * b.radiusZ);
+    const w1 = Math.sin(t * 4.4 + b.phase * 2.1) * 0.42;
+    const w2 = Math.sin(t * 4.4 + b.phase * 2.1 - 0.85) * 0.38;
+    b.lInner.rotation.z = -w1;
+    b.rInner.rotation.z = w1;
+    b.lOuter.rotation.z = -w2;
+    b.rOuter.rotation.z = w2;
+  }
+
+  // Majestic winged dragons soaring smoothly across the Alps & Milky Way!
+  for (const d of animatedDragons) {
+    const a = t * d.speed + d.phase;
+    const x = d.cx + Math.cos(a) * d.radiusX;
+    const y = d.cy + Math.sin(t * 0.85 + d.phase) * 2.2;
+    const z = d.cz + Math.sin(a) * d.radiusZ;
+    d.obj.position.set(x, y, z);
+    const dirSign = Math.sign(d.speed);
+    d.obj.rotation.y = Math.atan2(-Math.sin(a) * d.radiusX * dirSign, Math.cos(a) * d.radiusZ * dirSign);
+    d.obj.rotation.z = Math.sin(a) * -0.18 * dirSign; // graceful banking into turns!
+    const flap = Math.sin(t * 2.6 + d.phase) * 0.56;
+    d.leftWing.rotation.z = -flap;
+    d.rightWing.rotation.z = flap;
+    for (let i = 0; i < d.tailSegs.length; i++) {
+      d.tailSegs[i].position.x = Math.sin(t * 3.1 - i * 0.55 + d.phase) * (0.14 + i * 0.09);
+      d.tailSegs[i].position.y = Math.cos(t * 2.2 - i * 0.4 + d.phase) * 0.08 * i;
+    }
   }
   const blink = Math.sin(t * 3.2) > 0.25;
   for (const b of beaconMeshes) b.visible = blink;

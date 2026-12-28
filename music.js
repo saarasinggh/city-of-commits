@@ -127,6 +127,7 @@ export class GothicMusicEngine {
   startLoops() {
     if (this.mood === 'organ') this.runOrganNocturne();
     else if (this.mood === 'cello') this.runMidnightCello();
+    else if (this.mood === 'guitar') this.runGuitarAndDrums();
     else this.runStormAndBells();
   }
 
@@ -359,6 +360,142 @@ export class GothicMusicEngine {
 
     playBar();
     const id = setInterval(playBar, 5800);
+    this.timers.push(id);
+  }
+
+  // ---- Drum & Guitar Primitives ----
+  playKick(time, level = 0.24) {
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(132, time);
+    osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(level, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.26);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(time);
+    osc.stop(time + 0.28);
+    this.activeNodes.push(osc);
+  }
+
+  playSnare(time, level = 0.11) {
+    const len = Math.floor(this.ctx.sampleRate * 0.18);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = 1850;
+    hp.Q.value = 0.8;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(level, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.bus);
+    src.start(time);
+    this.activeNodes.push(src);
+  }
+
+  playHiHat(time, level = 0.045) {
+    const len = Math.floor(this.ctx.sampleRate * 0.055);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.6);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 6800;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(level, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.master);
+    src.start(time);
+    this.activeNodes.push(src);
+  }
+
+  playGuitarPluck(midi, time, dur = 1.6, level = 0.12) {
+    const f = this.midiToFreq(midi);
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = f;
+
+    // Plucked string warmth filter sweep + subtle harmonic grit
+    const osc2 = this.ctx.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.value = f * 2;
+    const ovG = this.ctx.createGain();
+    ovG.gain.value = 0.18;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 1.8;
+    filter.frequency.setValueAtTime(Math.min(3600, f * 8), time);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(320, f * 1.9), time + dur * 0.65);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(level, time + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+    osc.connect(filter);
+    osc2.connect(ovG);
+    ovG.connect(filter);
+    filter.connect(g);
+    g.connect(this.bus);
+
+    osc.start(time);
+    osc2.start(time);
+    osc.stop(time + dur + 0.05);
+    osc2.stop(time + dur + 0.05);
+    this.activeNodes.push(osc, osc2);
+  }
+
+  // ---- Mood 4: Atmospheric Gothic Guitar & Slow Rock Drums (E minor, ~86 BPM) ----
+  runGuitarAndDrums() {
+    const beat = 60 / 86; // ~0.697s per beat
+    const barMs = beat * 4 * 1000;
+    const progressions = [
+      { root: 40, arp: [52, 59, 64, 67, 64, 59, 64, 71] }, // Em
+      { root: 36, arp: [48, 55, 60, 64, 60, 55, 60, 67] }, // C
+      { root: 38, arp: [50, 57, 62, 66, 62, 57, 62, 69] }, // D
+      { root: 35, arp: [47, 54, 59, 62, 59, 54, 59, 66] }, // Bm
+    ];
+
+    const playBar = () => {
+      if (!this.isPlaying) return;
+      const now = this.ctx.currentTime + 0.04;
+      const chord = progressions[this.step % progressions.length];
+
+      // Deep strummed power chord on beat 1 (and subtle re-strum on beat 3)
+      this.playGuitarPluck(chord.root, now, beat * 3.8, 0.14);
+      this.playGuitarPluck(chord.root + 7, now + 0.022, beat * 3.4, 0.1);
+      this.playGuitarPluck(chord.root + 12, now + 0.044, beat * 3.2, 0.085);
+
+      // Clean Gothic arpeggiated guitar picking across 8 eighth notes
+      for (let i = 0; i < 8; i++) {
+        this.playGuitarPluck(chord.arp[i], now + i * (beat / 2), beat * 1.4, 0.068);
+        this.playHiHat(now + i * (beat / 2), i % 2 === 0 ? 0.05 : 0.028);
+      }
+
+      // Punchy atmospheric rock drum groove
+      this.playKick(now, 0.28);
+      this.playSnare(now + beat, 0.115);
+      this.playKick(now + beat * 2, 0.22);
+      this.playKick(now + beat * 2.5, 0.16);
+      this.playSnare(now + beat * 3, 0.125);
+
+      this.step++;
+    };
+
+    playBar();
+    const id = setInterval(playBar, barMs);
     this.timers.push(id);
   }
 }

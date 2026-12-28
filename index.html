@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cologne Gothic Commit City — saarasinggh</title>
+  <title>City of Commits — saarasinggh</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">
     {
       "imports": {
-        "three": "./three.module.min.js",
-        "three/addons/controls/OrbitControls.js": "./OrbitControls.js"
+        "three": "./vendor/three.module.min.js",
+        "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
       }
     }
   </script>
@@ -28,7 +28,7 @@
         <span></span><span></span><span></span>
       </div>
       <div>
-        <h1 class="brand-title">Cologne Commit City</h1>
+        <h1 class="brand-title">City of Commits</h1>
         <p class="brand-subtitle" id="profile-subtitle">
           <a id="profile-link" href="https://github.com/saarasinggh" target="_blank" rel="noopener">@saarasinggh</a>
           <span class="dot">·</span>
@@ -72,8 +72,20 @@
     </p>
   </header>
 
-  <!-- Top-right Atmosphere, Layout, Year & Gothic Music -->
-  <aside class="hud-panel hud-top-right">
+  <!-- Compact Top-Right Drawer Toggle + Quick Score Button (keeps 90% of viewport open!) -->
+  <div class="top-right-bar">
+    <button class="pill-btn" id="btn-music-quick" title="Play or pause Gothic score">
+      <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="music-quick-label">Score</span>
+    </button>
+    <button class="pill-btn" id="btn-drawer" aria-expanded="false" aria-controls="controls-drawer" title="Open city controls">
+      <span class="drawer-icon" aria-hidden="true">≡</span>
+      <span>Controls</span>
+    </button>
+  </div>
+
+  <!-- Top-right Collapsible Controls Drawer -->
+  <aside class="hud-panel hud-top-right is-collapsed" id="controls-drawer">
     <div class="control-group">
       <span class="control-label">District View</span>
       <div class="segmented" id="mode-toggle">
@@ -107,9 +119,10 @@
         </button>
       </div>
       <div class="segmented" id="music-mood-toggle">
-        <button data-mood="organ" class="active" title="Cathedral pipe organ & bell chimes in D minor">Organ</button>
-        <button data-mood="cello" title="Midnight cello drone, music box & light rain in C minor">Cello</button>
-        <button data-mood="bells" title="Gotham night rain & echoing cathedral clocktower bells in E minor">Bells</button>
+        <button data-mood="organ" class="active" title="Cathedral pipe organ &amp; bell chimes in D minor">Organ</button>
+        <button data-mood="cello" title="Midnight cello drone, music box &amp; light rain in C minor">Cello</button>
+        <button data-mood="bells" title="Night rain &amp; echoing clocktower bells in E minor">Bells</button>
+        <button data-mood="guitar" title="Atmospheric Gothic electric/acoustic guitar &amp; slow rock drums">Guitar</button>
       </div>
       <div class="volume-row">
         <span class="vol-label">Vol</span>
