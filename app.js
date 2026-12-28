@@ -735,7 +735,7 @@ function createSelectiveBloom() {
   const vShader = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
   const extractMat = new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.62 }, uKnee: { value: 0.22 } },
+    uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.78 }, uKnee: { value: 0.22 } },
     vertexShader: vShader,
     fragmentShader: `
       uniform sampler2D tDiffuse; uniform float uThreshold; uniform float uKnee; varying vec2 vUv;
@@ -770,7 +770,7 @@ function createSelectiveBloom() {
   });
 
   const compositeMat = new THREE.ShaderMaterial({
-    uniforms: { tScene: { value: null }, tBloom: { value: null }, uStrength: { value: 0.34 } },
+    uniforms: { tScene: { value: null }, tBloom: { value: null }, uStrength: { value: 0.18 } },
     vertexShader: vShader,
     fragmentShader: `
       uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uStrength; varying vec2 vUv;
