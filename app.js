@@ -655,7 +655,7 @@ canvas.addEventListener('pointerup', (e) => {
 document.querySelectorAll('#mode-toggle button').forEach((b) => b.addEventListener('click', () => {
   state.mode = b.dataset.mode;
   document.querySelectorAll('#mode-toggle button').forEach((x) => x.classList.toggle('active', x === b));
-  rebuildCity();
+  requestAnimationFrame(() => rebuildCity());
 }));
 document.querySelectorAll('#time-toggle button').forEach((b) => b.addEventListener('click', () => {
   applyAtmosphere(b.dataset.time);
