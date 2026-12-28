@@ -71,6 +71,9 @@ controls.autoRotate = state.autoOrbit;
 controls.autoRotateSpeed = 0.26;
 
 let camTween = null;
+function addBirds(){for (let i = 0; i < 6; i++) {
+    buildWhiteBird(cityGroup, animatedWhiteBirds, 8 + (i % 3) * 6, 25 + (i % 3) * 4.2, -14 + Math.floor(i / 3) * 7, 30 + (i % 3) * 6, 18 + (i % 2) * 5, i * 1.05, 0.16 + (i % 3) * 0.03, 0.66 + (i % 2) * 0.14);
+  }}
 function setCameraPreset(preset, instant = false) {
   const isCal = state.mode === 'calendar';
   const presets = {
@@ -419,10 +422,7 @@ function buildCologneCity() {
   buildRhineCruiser(cityGroup, animatedBoats, rx + 12, rz + 15, 2.45, -0.048, 0.92);
 
   // Subtle flock of 6 smaller, higher curved-wing birds so Kölner Dom & Moon stay focal
-  for (let i = 0; i < 6; i++) {
-    buildWhiteBird(cityGroup, animatedWhiteBirds, 8 + (i % 3) * 6, 25 + (i % 3) * 4.2, -14 + Math.floor(i / 3) * 7, 30 + (i % 3) * 6, 18 + (i % 2) * 5, i * 1.05, 0.16 + (i % 3) * 0.03, 0.66 + (i % 2) * 0.14);
-  }
-
+  addBirds();
   updateStatsUI({ commits: total, towers: placed, towersLabel: 'Spires', parks: 6, lakes: lakeSpecs.length, legendTower: 'Active commit days' });
 }
 
@@ -459,6 +459,7 @@ function buildIndividualCity() {
     cityGroup.add(t);
     registerInteractive(t, { type: 'tower', badge: `COMMIT #${i + 1} OF ${total}`, title: `Spire #${i + 1}`, meta: `${fmtDate(u.date)} · ${u.indexOnDay}/${u.totalOnDay}`, body: u.repos.length ? `Repo: ${u.repos.map((r) => r.name).join(', ')}` : 'Public commit.', tags: u.repos.map((r) => ({ label: r.name, url: r.html_url })) });
   });
+  addBirds();
   updateStatsUI({ commits: total, towers: units.length, towersLabel: 'Spires', parks: 1, lakes: 1, legendTower: '1 spire per commit' });
 }
 
@@ -494,9 +495,7 @@ function buildCalendarCity() {
     }
   });
   buildInstancedForest(cityGroup, trs, mats, rng);
-  for (let i = 0; i < 6; i++) {
-    buildWhiteBird(cityGroup, animatedWhiteBirds, 8 + (i % 3) * 6, 25 + (i % 3) * 4.2, -14 + Math.floor(i / 3) * 7, 30 + (i % 3) * 6, 18 + (i % 2) * 5, i * 1.05, 0.16 + (i % 3) * 0.03, 0.66 + (i % 2) * 0.14);
-  }
+  addBirds();
   updateStatsUI({ commits: total, towers, towersLabel: 'Spire Days', parks, lakes, legendTower: `${yr} calendar` });
 }
 
