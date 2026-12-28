@@ -129,34 +129,58 @@ export function buildInstancedForest(group, transforms, mats, rng) {
     group.add(trunkInst, w0, w1, w2);
   }
 
-  // Oak / Linden clustered canopies (per-instance green & muted russet autumn tint!)
+  // Oak / Linden multi-cluster asymmetric canopies (3 instanced crown layers, muted forest & autumn hues!)
   if (oaks.length) {
-    const trunkGeo = new THREE.CylinderGeometry(0.055, 0.12, 1.05, 6);
+    const trunkGeo = new THREE.CylinderGeometry(0.052, 0.125, 1.1, 6);
     const trunkInst = new THREE.InstancedMesh(trunkGeo, mats.wood, oaks.length);
-    const canopyGeo = new THREE.DodecahedronGeometry(0.55, 1);
-    const canopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
-    const cInst = new THREE.InstancedMesh(canopyGeo, canopyMat, oaks.length);
-    cInst.castShadow = true;
-    const palette = [0x243d31, 0x2c4a39, 0x5c372c, 0x6b452d, 0x384d3a];
+    const crownMainGeo = new THREE.IcosahedronGeometry(0.52, 1);
+    const crownSubGeo = new THREE.IcosahedronGeometry(0.38, 1);
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.94, metalness: 0.0 });
+    const cMain = new THREE.InstancedMesh(crownMainGeo, canopyMat, oaks.length);
+    const cLeft = new THREE.InstancedMesh(crownSubGeo, canopyMat, oaks.length);
+    const cRight = new THREE.InstancedMesh(crownSubGeo, canopyMat, oaks.length);
+    cMain.castShadow = cLeft.castShadow = cRight.castShadow = true;
+    const palette = [0x1f382d, 0x284738, 0x325140, 0x56342a, 0x67422c, 0x2f4334];
     const tmpCol = new THREE.Color();
 
     oaks.forEach((tr, i) => {
       const s = tr.scale;
-      dummy.position.set(tr.x, tr.y + 0.52 * s, tr.z);
-      dummy.rotation.set(0, rng() * Math.PI, 0);
+      const yaw = rng() * Math.PI * 2;
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+
+      dummy.position.set(tr.x, tr.y + 0.55 * s, tr.z);
+      dummy.rotation.set(0, yaw, 0);
       dummy.scale.setScalar(s);
       dummy.updateMatrix();
       trunkInst.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.y = tr.y + 1.25 * s;
-      dummy.scale.set(s * 1.18, s * 0.78, s * 1.12);
+      // Main crown lobe
+      dummy.position.set(tr.x, tr.y + 1.38 * s, tr.z);
+      dummy.rotation.set(rng() * 0.2, yaw, rng() * 0.2);
+      dummy.scale.set(s * 1.15, s * 0.86, s * 1.08);
       dummy.updateMatrix();
-      cInst.setMatrixAt(i, dummy.matrix);
+      cMain.setMatrixAt(i, dummy.matrix);
       tmpCol.setHex(palette[Math.floor(rng() * palette.length)]);
-      cInst.setColorAt(i, tmpCol);
+      cMain.setColorAt(i, tmpCol);
+
+      // Secondary side lobe (offset along yaw)
+      dummy.position.set(tr.x + cosY * 0.34 * s, tr.y + 1.18 * s, tr.z + sinY * 0.34 * s);
+      dummy.scale.set(s * 0.96, s * 0.82, s * 0.92);
+      dummy.updateMatrix();
+      cLeft.setMatrixAt(i, dummy.matrix);
+      cLeft.setColorAt(i, tmpCol.clone().multiplyScalar(0.86));
+
+      // Higher opposite lobe for organic silhouette
+      dummy.position.set(tr.x - cosY * 0.28 * s, tr.y + 1.28 * s, tr.z - sinY * 0.26 * s);
+      dummy.scale.set(s * 0.88, s * 0.78, s * 0.94);
+      dummy.updateMatrix();
+      cRight.setMatrixAt(i, dummy.matrix);
+      cRight.setColorAt(i, tmpCol.clone().multiplyScalar(1.08));
     });
-    cInst.instanceColor.needsUpdate = true;
-    group.add(trunkInst, cInst);
+    cMain.instanceColor.needsUpdate = true;
+    cLeft.instanceColor.needsUpdate = true;
+    cRight.instanceColor.needsUpdate = true;
+    group.add(trunkInst, cMain, cLeft, cRight);
   }
 }
 
@@ -176,36 +200,45 @@ export function buildInstancedBollards(group, positions, mat) {
   group.add(inst);
 }
 
-// Majestic articulated snowy-white birds (swans / doves)
+// Graceful slender twilight bird silhouette with curved swept gull-like wings
 export function buildWhiteBird(group, animatedWhiteBirds, cx, cy, cz, rx, rz, phase, speed, scale = 1) {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xf4f8ff, emissive: 0xc2d8ff, emissiveIntensity: 0.28, roughness: 0.45, side: THREE.DoubleSide,
+    color: 0xe6eefc, emissive: 0x9db8e6, emissiveIntensity: 0.16, roughness: 0.65, side: THREE.DoubleSide, transparent: true, opacity: 0.9,
   });
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.24 * scale, 10, 8), mat);
-  torso.scale.set(0.85, 0.68, 2.15); g.add(torso);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.14 * scale, 0.58 * scale, 6), mat);
-  neck.rotation.x = Math.PI / 2 - 0.12; neck.position.set(0, 0.06 * scale, 0.6 * scale); g.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12 * scale, 8, 6), mat);
-  head.position.set(0, 0.11 * scale, 0.9 * scale); g.add(head);
+  // Streamlined tapered body + subtle fanned tail
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.16 * scale, 10, 8), mat);
+  torso.scale.set(0.72, 0.55, 2.35); g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.085 * scale, 8, 6), mat);
+  head.position.set(0, 0.04 * scale, 0.42 * scale); g.add(head);
 
   const ts = new THREE.Shape();
-  ts.moveTo(0, 0); ts.lineTo(-0.34 * scale, -0.58 * scale); ts.lineTo(0, -0.45 * scale); ts.lineTo(0.34 * scale, -0.58 * scale); ts.closePath();
-  const tg = new THREE.ShapeGeometry(ts); tg.rotateX(Math.PI / 2);
-  const tail = new THREE.Mesh(tg, mat); tail.position.set(0, 0.02 * scale, -0.42 * scale); g.add(tail);
+  ts.moveTo(0, 0); ts.quadraticCurveTo(-0.18 * scale, -0.22 * scale, -0.22 * scale, -0.44 * scale);
+  ts.quadraticCurveTo(0, -0.34 * scale, 0.22 * scale, -0.44 * scale);
+  ts.quadraticCurveTo(0.18 * scale, -0.22 * scale, 0, 0); ts.closePath();
+  const tg = new THREE.ShapeGeometry(ts, 6); tg.rotateX(Math.PI / 2);
+  const tail = new THREE.Mesh(tg, mat); tail.position.set(0, 0.01 * scale, -0.32 * scale); g.add(tail);
 
-  const seg = (wLen, rC, tC) => {
-    const s = new THREE.Shape();
-    s.moveTo(0, rC * 0.5); s.quadraticCurveTo(wLen * 0.55, rC * 0.65, wLen, tC * 0.2);
-    s.lineTo(wLen, -tC * 0.8); s.quadraticCurveTo(wLen * 0.5, -rC * 0.5, 0, -rC * 0.5); s.closePath();
-    const wg = new THREE.ShapeGeometry(s); wg.rotateX(-Math.PI / 2); return wg;
-  };
-  const ig = seg(1.05 * scale, 0.62 * scale, 0.44 * scale), og = seg(1.15 * scale, 0.44 * scale, 0.12 * scale);
+  // Curved cambered swept wings (inner forearm + delicate pointed outer primary feathers)
+  const innerShape = new THREE.Shape();
+  innerShape.moveTo(0, 0.16 * scale);
+  innerShape.bezierCurveTo(0.32 * scale, 0.28 * scale, 0.66 * scale, 0.34 * scale, 0.92 * scale, 0.14 * scale);
+  innerShape.bezierCurveTo(0.72 * scale, -0.06 * scale, 0.35 * scale, -0.14 * scale, 0, -0.16 * scale);
+  innerShape.closePath();
+  const ig = new THREE.ShapeGeometry(innerShape, 12); ig.rotateX(-Math.PI / 2);
+
+  const outerShape = new THREE.Shape();
+  outerShape.moveTo(0, 0.14 * scale);
+  outerShape.bezierCurveTo(0.34 * scale, 0.18 * scale, 0.72 * scale, 0.08 * scale, 1.04 * scale, -0.18 * scale);
+  outerShape.bezierCurveTo(0.74 * scale, -0.16 * scale, 0.34 * scale, -0.1 * scale, 0, -0.06 * scale);
+  outerShape.closePath();
+  const og = new THREE.ShapeGeometry(outerShape, 12); og.rotateX(-Math.PI / 2);
+
   const lI = new THREE.Group(), lO = new THREE.Group(), rI = new THREE.Group(), rO = new THREE.Group();
-  rO.position.x = 1.0 * scale; rO.add(new THREE.Mesh(og, mat)); rI.add(new THREE.Mesh(ig, mat), rO);
+  rO.position.x = 0.88 * scale; rO.add(new THREE.Mesh(og, mat)); rI.add(new THREE.Mesh(ig, mat), rO);
   const lw1 = new THREE.Mesh(ig, mat); lw1.scale.x = -1;
   const lw2 = new THREE.Mesh(og, mat); lw2.scale.x = -1;
-  lO.position.x = -1.0 * scale; lO.add(lw2); lI.add(lw1, lO);
+  lO.position.x = -0.88 * scale; lO.add(lw2); lI.add(lw1, lO);
   g.add(lI, rI);
   group.add(g);
   animatedWhiteBirds.push({ obj: g, lInner: lI, lOuter: lO, rInner: rI, rOuter: rO, cx, cy, cz, rx, rz, phase, speed });

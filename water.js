@@ -5,7 +5,9 @@ import * as THREE from 'three';
 // (uTextureMatrix) so Kölner Dom, Hohenzollern Bridge, river cruisers, moon & Alps reflect
 // pixel-perfect upside-down across the rippling sapphire Rhine!
 export function createRhineWater(waterNormalTex) {
-  const renderTarget = new THREE.WebGLRenderTarget(512, 512, {
+  const isMobile = typeof window !== 'undefined' && (window.innerWidth <= 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+  const rtSize = isMobile ? 256 : 512;
+  const renderTarget = new THREE.WebGLRenderTarget(rtSize, rtSize, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     format: THREE.RGBAFormat,
@@ -155,5 +157,7 @@ export function createRhineWater(waterNormalTex) {
     mat.dispose();
   }
 
-  return { mesh, renderReflection, setMood, dispose };
+  function updateTime(time) { uniforms.uTime.value = time; }
+
+  return { mesh, renderReflection, updateTime, setMood, isMobile, dispose };
 }

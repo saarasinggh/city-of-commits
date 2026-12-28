@@ -418,9 +418,9 @@ function buildCologneCity() {
   buildRhineCruiser(cityGroup, animatedBoats, rx + 6, rz + 10, 0.55, 0.058, 1.08);
   buildRhineCruiser(cityGroup, animatedBoats, rx + 12, rz + 15, 2.45, -0.048, 0.92);
 
-  // Graceful flock of white birds soaring cleanly across the twilight Alps (dragons cut for era cohesion!)
-  for (let i = 0; i < 10; i++) {
-    buildWhiteBird(cityGroup, animatedWhiteBirds, 4 + (i % 3) * 4.5, 18 + (i % 4) * 2.8, -6 + Math.floor(i / 3) * 5, 27 + (i % 4) * 5, 17 + (i % 3) * 4, i * 0.62, 0.21 + (i % 3) * 0.04, 1.0 + (i % 3) * 0.22);
+  // Subtle flock of 6 smaller, higher curved-wing birds so Kölner Dom & Moon stay focal
+  for (let i = 0; i < 6; i++) {
+    buildWhiteBird(cityGroup, animatedWhiteBirds, 8 + (i % 3) * 6, 25 + (i % 3) * 4.2, -14 + Math.floor(i / 3) * 7, 30 + (i % 3) * 6, 18 + (i % 2) * 5, i * 1.05, 0.16 + (i % 3) * 0.03, 0.66 + (i % 2) * 0.14);
   }
 
   updateStatsUI({ commits: total, towers: placed, towersLabel: 'Spires', parks: 6, lakes: lakeSpecs.length, legendTower: 'Active commit days' });
@@ -668,8 +668,7 @@ document.getElementById('btn-orbit').addEventListener('click', (e) => {
   e.currentTarget.classList.toggle('active', state.autoOrbit);
 });
 document.getElementById('btn-shot').addEventListener('click', () => {
-  rhineWater.renderReflection(renderer, scene, camera, clock.elapsedTime);
-  renderer.render(scene, camera);
+  renderFrame(clock.elapsedTime, true);
   const a = document.createElement('a'); a.download = `city-of-commits-${state.data.user.login}.png`;
   a.href = renderer.domElement.toDataURL('image/png'); a.click();
   showToast('Snapshot saved');
@@ -717,19 +716,151 @@ document.querySelectorAll('#music-mood-toggle button').forEach((b) => b.addEvent
 }));
 document.getElementById('music-volume').addEventListener('input', (e) => music.setVolume(Number(e.target.value) / 100));
 
+// ---------------------------------------------------------------------------
+// Zero-Dependency Selective Subtle Bloom Pass (half-res separable Gaussian!)
+// ---------------------------------------------------------------------------
+function createSelectiveBloom() {
+  const mkRT = (w, h) => new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), {
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat,
+  });
+  const pr = renderer.getPixelRatio();
+  const rw = Math.floor(window.innerWidth * pr), rh = Math.floor(window.innerHeight * pr);
+  let sceneRT = mkRT(rw, rh);
+  let bloomA = mkRT(Math.floor(rw * 0.5), Math.floor(rh * 0.5));
+  let bloomB = mkRT(Math.floor(rw * 0.5), Math.floor(rh * 0.5));
+
+  const postScene = new THREE.Scene();
+  const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quadGeo = new THREE.PlaneGeometry(2, 2);
+  const vShader = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+  const extractMat = new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.62 }, uKnee: { value: 0.22 } },
+    vertexShader: vShader,
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform float uThreshold; uniform float uKnee; varying vec2 vUv;
+      void main() {
+        vec3 col = texture2D(tDiffuse, vUv).rgb;
+        float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        float soft = clamp(lum - uThreshold + uKnee, 0.0, 2.0 * uKnee);
+        soft = soft * soft / max(4.0 * uKnee, 0.0001);
+        float contrib = max(soft, lum - uThreshold) / max(lum, 0.0001);
+        gl_FragColor = vec4(col * clamp(contrib, 0.0, 1.0), 1.0);
+      }
+    `,
+    depthTest: false, depthWrite: false,
+  });
+
+  const blurMat = new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2(1, 0) }, uRes: { value: new THREE.Vector2(bloomA.width, bloomA.height) } },
+    vertexShader: vShader,
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform vec2 uDir; uniform vec2 uRes; varying vec2 vUv;
+      void main() {
+        vec2 step = uDir / uRes;
+        vec3 sum = texture2D(tDiffuse, vUv).rgb * 0.227027;
+        sum += texture2D(tDiffuse, vUv + step * 1.3846).rgb * 0.316216;
+        sum += texture2D(tDiffuse, vUv - step * 1.3846).rgb * 0.316216;
+        sum += texture2D(tDiffuse, vUv + step * 3.2308).rgb * 0.070270;
+        sum += texture2D(tDiffuse, vUv - step * 3.2308).rgb * 0.070270;
+        gl_FragColor = vec4(sum, 1.0);
+      }
+    `,
+    depthTest: false, depthWrite: false,
+  });
+
+  const compositeMat = new THREE.ShaderMaterial({
+    uniforms: { tScene: { value: null }, tBloom: { value: null }, uStrength: { value: 0.34 } },
+    vertexShader: vShader,
+    fragmentShader: `
+      uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uStrength; varying vec2 vUv;
+      void main() {
+        vec3 base = texture2D(tScene, vUv).rgb;
+        vec3 bloom = texture2D(tBloom, vUv).rgb;
+        gl_FragColor = vec4(base + bloom * uStrength, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    depthTest: false, depthWrite: false,
+  });
+
+  const quad = new THREE.Mesh(quadGeo, extractMat);
+  postScene.add(quad);
+
+  return {
+    render() {
+      renderer.setRenderTarget(sceneRT);
+      renderer.clear();
+      renderer.render(scene, camera);
+
+      quad.material = extractMat;
+      extractMat.uniforms.tDiffuse.value = sceneRT.texture;
+      renderer.setRenderTarget(bloomA);
+      renderer.render(postScene, postCam);
+
+      quad.material = blurMat;
+      for (let i = 0; i < 2; i++) {
+        blurMat.uniforms.tDiffuse.value = bloomA.texture;
+        blurMat.uniforms.uDir.value.set(1.0 + i * 0.7, 0);
+        renderer.setRenderTarget(bloomB);
+        renderer.render(postScene, postCam);
+
+        blurMat.uniforms.tDiffuse.value = bloomB.texture;
+        blurMat.uniforms.uDir.value.set(0, 1.0 + i * 0.7);
+        renderer.setRenderTarget(bloomA);
+        renderer.render(postScene, postCam);
+      }
+
+      quad.material = compositeMat;
+      compositeMat.uniforms.tScene.value = sceneRT.texture;
+      compositeMat.uniforms.tBloom.value = bloomA.texture;
+      renderer.setRenderTarget(null);
+      renderer.render(postScene, postCam);
+    },
+    resize() {
+      const p = renderer.getPixelRatio();
+      const nw = Math.max(1, Math.floor(window.innerWidth * p));
+      const nh = Math.max(1, Math.floor(window.innerHeight * p));
+      sceneRT.setSize(nw, nh);
+      bloomA.setSize(Math.max(1, Math.floor(nw * 0.5)), Math.max(1, Math.floor(nh * 0.5)));
+      bloomB.setSize(Math.max(1, Math.floor(nw * 0.5)), Math.max(1, Math.floor(nh * 0.5)));
+      blurMat.uniforms.uRes.value.set(bloomA.width, bloomA.height);
+    },
+  };
+}
+
+const bloom = createSelectiveBloom();
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  bloom.resize();
 });
 
 // ---------------------------------------------------------------------------
-// Main Animation Loop (Planar Water Reflection Pass + Scene Render!)
+// Main Animation Loop (Adaptive Planar Water Reflection + Selective Bloom!)
 // ---------------------------------------------------------------------------
 const clock = new THREE.Clock(), projVec = new THREE.Vector3();
+let frameCount = 0, avgDt = 0.016;
+
+function renderFrame(t, forceReflection = false) {
+  const skipStep = rhineWater.isMobile || avgDt > 0.045 ? 3 : avgDt > 0.03 ? 2 : 1;
+  if (forceReflection || frameCount % skipStep === 0) {
+    rhineWater.renderReflection(renderer, scene, camera, t);
+  } else {
+    rhineWater.updateTime(t);
+  }
+  bloom.render();
+}
+
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05), t = clock.elapsedTime;
+  avgDt = avgDt * 0.92 + Math.min(rawDt, 0.15) * 0.08;
+  frameCount++;
 
   if (camTween) {
     camTween.t = Math.min(1, camTween.t + dt * 1.35);
@@ -753,14 +884,12 @@ function animate() {
     const a = t * b.speed + b.phase;
     b.obj.position.set(b.cx + Math.cos(a) * b.rx, b.cy + Math.sin(t * 1.1 + b.phase) * 1.5, b.cz + Math.sin(a) * b.rz);
     b.obj.rotation.y = Math.atan2(-Math.sin(a) * b.rx, Math.cos(a) * b.rz);
-    const w1 = Math.sin(t * 4.4 + b.phase * 2.1) * 0.42, w2 = Math.sin(t * 4.4 + b.phase * 2.1 - 0.85) * 0.38;
+    const w1 = Math.sin(t * 3.8 + b.phase * 2.1) * 0.34, w2 = Math.sin(t * 3.8 + b.phase * 2.1 - 0.85) * 0.32;
     b.lInner.rotation.z = -w1; b.rInner.rotation.z = w1; b.lOuter.rotation.z = -w2; b.rOuter.rotation.z = w2;
   }
 
   controls.update();
-  // Real-time mirrored planar reflection pass into offscreen WebGLRenderTarget!
-  rhineWater.renderReflection(renderer, scene, camera, t);
-  renderer.render(scene, camera);
+  renderFrame(t);
 
   if (state.showLabels) {
     const w = window.innerWidth, h = window.innerHeight;

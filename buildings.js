@@ -274,22 +274,79 @@ export function buildGothicBuilding({ height, width = 3.2, depth = 3.2, style = 
 export function buildTownhouse(cx, cz, rot, ch, mats, useWarm) {
   const th = new THREE.Group();
   th.position.set(cx, 0.96, cz); th.rotation.y = rot;
-  addAOContactDecal(th, 0, 0, 0, 3.6, 3.2, mats.aoDecal);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, ch, 1.95), useWarm ? mats.warmSandstone : mats.limestone);
+  addAOContactDecal(th, 0, 0, 0, 3.8, 3.4, mats.aoDecal);
+
+  const w = 2.4, d = 2.05;
+  const wallMat = useWarm ? mats.warmSandstone : mats.limestone;
+
+  // Stone plinth foundation + main facade
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.28, d + 0.14), mats.embankment);
+  plinth.position.y = 0.14; plinth.castShadow = plinth.receiveShadow = true; th.add(plinth);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, ch, d), wallMat);
   body.position.y = ch / 2; body.castShadow = body.receiveShadow = true; th.add(body);
-  const wm = new THREE.MeshBasicMaterial({ color: 0xf7d8a0 });
-  for (const wx of [-0.62, 0, 0.62]) {
-    const w1 = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.42), wm);
-    w1.position.set(wx, ch * 0.35, 0.985); th.add(w1);
-    if (wx !== 0) {
-      const w2 = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.32), wm);
-      w2.position.set(wx, ch * 0.72, 0.985); th.add(w2);
+
+  // Mid-story belt course & moulded eaves cornice
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.09, d + 0.1), mats.limestone);
+  belt.position.y = ch * 0.52; th.add(belt);
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.22, 0.14, d + 0.22), mats.limestone);
+  cornice.position.y = ch + 0.04; cornice.castShadow = true; th.add(cornice);
+
+  // Recessed warm doorway + stone lintel hood
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.58), mats.iron);
+  door.position.set(0, 0.42, d / 2 + 0.012); th.add(door);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 0.16), mats.limestone);
+  hood.position.set(0, 0.74, d / 2 + 0.06); th.add(hood);
+
+  // Framed candlelit windows with stone sills & lintels (front + back)
+  const wm = new THREE.MeshBasicMaterial({ color: 0xffdea0 });
+  for (const side of [1, -1]) {
+    const fz = side * (d / 2 + 0.012);
+    for (const wx of [-0.72, 0, 0.72]) {
+      const hasGround = !(side === 1 && wx === 0);
+      if (hasGround) {
+        const gWin = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.4), wm);
+        gWin.position.set(wx, ch * 0.34, fz); if (side < 0) gWin.rotation.y = Math.PI; th.add(gWin);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.1), mats.limestone);
+        sill.position.set(wx, ch * 0.34 - 0.22, fz + side * 0.02); th.add(sill);
+      }
+      const uWin = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.34), wm);
+      uWin.position.set(wx, ch * 0.74, fz); if (side < 0) uWin.rotation.y = Math.PI; th.add(uWin);
+      const uSill = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.1), mats.limestone);
+      uSill.position.set(wx, ch * 0.74 - 0.19, fz + side * 0.02); th.add(uSill);
     }
   }
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.78, 1.55, 4), mats.darkSlate);
-  roof.position.y = ch + 0.76; roof.rotation.y = Math.PI / 4; roof.castShadow = true; th.add(roof);
-  const chim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.85, 0.24), mats.warmSandstone);
-  chim.position.set(0.55, ch + 0.92, -0.32); th.add(chim);
+
+  // True pitched Rhenish gable slate roof
+  const roofH = 1.48;
+  const gShape = new THREE.Shape();
+  gShape.moveTo(-w * 0.54, 0); gShape.lineTo(w * 0.54, 0); gShape.lineTo(0, roofH); gShape.closePath();
+  const rGeo = new THREE.ExtrudeGeometry(gShape, { depth: d * 1.08, bevelEnabled: false });
+  rGeo.translate(0, 0, -d * 0.54);
+  const roof = new THREE.Mesh(rGeo, mats.darkSlate);
+  roof.position.y = ch + 0.09; roof.castShadow = roof.receiveShadow = true; th.add(roof);
+
+  // Stone ridge cap
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, d * 1.1), mats.limestone);
+  ridge.position.y = ch + roofH + 0.08; th.add(ridge);
+
+  // Projecting pitched dormer window on both slopes
+  for (const sx of [-1, 1]) {
+    const dorm = new THREE.Group();
+    dorm.position.set(sx * 0.52, ch + 0.56, 0.05);
+    const db = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.42), wallMat);
+    dorm.add(db);
+    const dr = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.28, 4), mats.darkSlate);
+    dr.position.y = 0.34; dr.rotation.y = Math.PI / 4; dorm.add(dr);
+    const dw = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.24), wm);
+    dw.position.set(sx * 0.236, 0.02, 0); dw.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2; dorm.add(dw);
+    th.add(dorm);
+  }
+
+  // Tall sandstone chimney with moulded cap
+  const chim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.05, 0.28), mats.warmSandstone);
+  chim.position.set(0.62, ch + 1.18, -0.45); chim.castShadow = true; th.add(chim);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.38), mats.limestone);
+  cap.position.set(0.62, ch + 1.72, -0.45); th.add(cap);
   return th;
 }
 
